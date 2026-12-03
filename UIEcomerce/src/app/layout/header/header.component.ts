@@ -9,21 +9,32 @@ import { DecoderTokenService } from 'shared/services/decoder.token.service';
 import { MenuService } from 'shared/services/menu.service';
 import { TaskService } from 'shared/services/task.service';
 import { UserMenuService } from 'shared/services/user.menu.service';
+import { MenuAccessService } from 'shared/services/menu-access.service';
 import { CartStore } from 'shared/store/shopping-cart.store';
 import SpinnerComponent from "../../../shared/components/spinner.component";
+import { HasRoleDirective } from 'shared/directives/has-role.directive';
+import { POS_ROLES, CLIENT_ROLES } from 'shared/config/role-routes';
+import { CategoriesService } from '@api/category.service';
+import { toLink } from 'shared/utils/menu-urls';
 
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, NgClass, CurrencyPipe, SlicePipe, RouterOutlet, JsonPipe, SpinnerComponent],
+  imports: [RouterLink, NgClass, CurrencyPipe, SlicePipe, RouterOutlet, JsonPipe, SpinnerComponent, HasRoleDirective],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss'
 })
 export class HeaderComponent implements OnInit {
 
   showCart = signal<boolean>(false);
+  readonly posRoles = POS_ROLES;
+  readonly clientRoles = CLIENT_ROLES;
   cartStore = inject(CartStore);
+  readonly categories = inject(CategoriesService).categories;
+  readonly link = toLink;
+  /** El menú "Categoria" se arma con las categorías reales del catálogo, no con URLs fijas. */
+  readonly isCategoryMenu = (m: { Url: string }) => m.Url?.trim().toLowerCase() === 'category';
 
   public menulist: AccountWithMenus[] =[]
 
@@ -34,14 +45,16 @@ export class HeaderComponent implements OnInit {
   constructor(
       private readonly taskService: TaskService,
       public readonly authService:AuthService,
-      private readonly usermemnusvc:UserMenuService
+      private readonly usermemnusvc:UserMenuService,
+      private readonly menuAccess:MenuAccessService
     ){
   }
   ngOnInit(): void {
      let token = this.taskService.getJwtToken();
      if( token ){
         const tokensObj:any = DecoderTokenService.decodeToken(token);
-        this.getMenu(tokensObj.Id);
+        // Menú asignado en BD al usuario logueado (GET /menus/me).
+        this.menuAccess.ensureLoaded().subscribe(menus => this.menus$ = menus as unknown as Menu[]);
         this.UserName = tokensObj.UserName;
      }
      else{
@@ -52,7 +65,6 @@ export class HeaderComponent implements OnInit {
   getMenu(AccountId: string){
     this.menus$ = [];
     this.usermemnusvc.getUserWithMenus(AccountId).subscribe( ( menu:any ) =>{
-     debugger;
      menu.forEach((element:any) => {
           this.menus$.push(element);
      });

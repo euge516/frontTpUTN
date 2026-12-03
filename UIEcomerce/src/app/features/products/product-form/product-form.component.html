@@ -2,63 +2,69 @@
 <div class="bg-white rounded-lg shadow-sm border border-gray-200">
   <div class="bg-white rounded-lg shadow-md overflow-hidden">
     <!-- Header -->
-    <div class="bg-gradient-to-r rounded-lg from-indigo-600 to-purple-600 p-6 text-white">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center">
-          <i class="fas fa-truck text-2xl mr-3"></i>
-          <h1 class="text-2xl font-bold">Gestión de Productos y Lotes</h1>
-        </div>
-        <div class="bg-white/20 p-2 rounded-full" (click)="showModalCreate('','Agregar')"
-          data-modal-target="popup-modal-product">
-          <i class="fas fa-plus text-white"></i>
-        </div>
-      </div>
-      <p class="mt-2 text-center font-bold text-indigo-100">Lista de productos con control de inventario por lotes</p>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="flex items-center gap-3">
+    <span class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center" aria-hidden="true"><i class="fas fa-truck text-2xl mr-3"></i></span>
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Gestión de Productos y Lotes</h1>
+      <p class="text-sm text-gray-500">Lista de productos con control de inventario por lotes</p>
     </div>
+  </div>
+  <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2" (click)="showModalCreate('','Agregar')" data-modal-target="popup-modal-product">
+    <i class="fas fa-plus" aria-hidden="true"></i> Nuevo
+  </button>
+</div>
 
-    <!-- Tabla -->
-    <div class="overflow-hidden">
-      <table class="min-w-full divide-y divide-gray-200">
+    <app-table-search class="block mb-3" [value]="q()" (valueChange)="q.set($event); page.set(1)" [count]="(productss() | searchFilter: q() | columnFilter: filters() : sortAccessors).length" placeholder="Buscar producto por nombre, categoría, proveedor, código…">
+  <app-column-picker [columns]="exportColumns" [hidden]="cols.hidden()" (hiddenChange)="cols.hidden.set($event)" />
+  <app-table-export [rows]="(productss() | searchFilter: q() | columnFilter: filters() : sortAccessors | sortBy: sort() : sortAccessors)" [columns]="cols.visible()" title="Productos" filename="productos" />
+</app-table-search>
+
+<!-- Tabla -->
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200" [class]="cols.hiddenClass()">
         <thead class="bg-gray-50">
           <tr>
             <th
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider  hover:bg-gray-100">
               <!-- Espacio para el ícono -->
             </th>
-            <th
+            <th sortable="Name" [sort]="sort()" (sortChange)="sort.set($event); page.set(1)"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider  hover:bg-gray-100">
               Producto
             </th>
-            <th
+            <th sortable="Presentation.Name" [sort]="sort()" (sortChange)="sort.set($event); page.set(1)"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider  hover:bg-gray-100">
               Presentacion
             </th>
-            <th
+            <th sortable="SubCategory.Name" [sort]="sort()" (sortChange)="sort.set($event); page.set(1)"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider  hover:bg-gray-100">
               Categoría
             </th>
-            <th
+            <th sortable="Supplier.CompanyName" [sort]="sort()" (sortChange)="sort.set($event); page.set(1)"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider  hover:bg-gray-100">
               Proveedor
             </th>
-            <th
+            <th sortable="stockTotal" [sort]="sort()" (sortChange)="sort.set($event); page.set(1)"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider  hover:bg-gray-100">
               Stock Total
             </th>
-            <th
+            <th sortable="lotCount" [sort]="sort()" (sortChange)="sort.set($event); page.set(1)"
               class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider  hover:bg-gray-100">
               Lotes
             </th>
             <th scope="col"
-              class="px-6 py-3 justify-items-center text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
+              class="px-6 py-3 justify-items-center text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               <div class="flex items-center space-x-1">
                 <span>Acciones</span>
               </div>
           </th>
           </tr>
+        
+          <tr class="border-t border-gray-100"><th class="px-2 py-2 bg-gray-50"></th><th class="px-2 py-2 bg-gray-50"><app-column-filter key="Name" label="Producto" [filters]="filters()" (filtersChange)="filters.set($event); page.set(1)" /></th><th class="px-2 py-2 bg-gray-50"><app-column-filter key="Presentation.Name" label="Presentacion" [filters]="filters()" (filtersChange)="filters.set($event); page.set(1)" /></th><th class="px-2 py-2 bg-gray-50"><app-column-filter key="SubCategory.Name" label="Categoría" [filters]="filters()" (filtersChange)="filters.set($event); page.set(1)" /></th><th class="px-2 py-2 bg-gray-50"><app-column-filter key="Supplier.CompanyName" label="Proveedor" [filters]="filters()" (filtersChange)="filters.set($event); page.set(1)" /></th><th class="px-2 py-2 bg-gray-50"><app-column-filter key="stockTotal" label="Stock Total" [filters]="filters()" (filtersChange)="filters.set($event); page.set(1)" /></th><th class="px-2 py-2 bg-gray-50"><app-column-filter key="lotCount" label="Lotes" [filters]="filters()" (filtersChange)="filters.set($event); page.set(1)" /></th><th class="px-2 py-2 bg-gray-50 text-center"><button type="button" class="text-xs font-medium text-indigo-600 hover:underline" (click)="filters.set({}); page.set(1)">Limpiar filtros</button></th></tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200">
-          <ng-container *ngFor="let product of productss()">
+          <ng-container *ngFor="let product of (productss() | searchFilter: q() | columnFilter: filters() : sortAccessors | sortBy: sort() : sortAccessors | paginate: page() : pageSize())">
             <!-- Fila del Producto -->
             <tr class="hover:bg-gray-50 transition-colors duration-150 cursor-pointer">
               <td class="px-6 py-4 whitespace-nowrap" (click)="toggleProductLots(product)">
@@ -105,15 +111,15 @@
           <td class="px-6 py-4 text-right text-sm font-medium">
             <div class="flex justify-center space-x-2">
               <button
-                    class="text-blue-600 hover:text-blue-900 transition-colors"
-                    data-title="Editar"  data-modal-target="popup-modal-product" (click)="showModalCreate(product.Id,'Editar')"
+                    class="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
+                    data-title="Editar" title="Editar" aria-label="Editar"  data-modal-target="popup-modal-product" (click)="showModalCreate(product.Id,'Editar')"
                   >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                     </svg>
                   </button>
-              <button (click)="showAlert(product.Id)"  class="text-red-600 hover:text-red-900 transition-colors"
-                data-title="Eliminar">
+              <button (click)="showAlert(product.Id)"  class="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
+                data-title="Eliminar" title="Eliminar" aria-label="Eliminar">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -127,10 +133,13 @@
             <tr *ngIf="product.expanded" class="bg-gray-50 ">
               <td colspan="7" class="px-6 py-4">
                 <div class="ml-8 border-l-2 border-gray-300 pl-4">
-                  <h4 class="text-lg font-semibold text-gray-700 mb-3">Lotes del Producto</h4>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h4 class="text-lg font-semibold text-gray-700">Lotes del Producto</h4>
+                    <app-column-picker [columns]="lotColumns" [hidden]="lotCols.hidden()" (hiddenChange)="lotCols.hidden.set($event)" />
+                  </div>
 
                   <div class="overflow-y-hidden">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200" [class]="lotCols.hiddenClass()">
                       <thead class="bg-gray-100">
                         <tr>
                           <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -149,7 +158,7 @@
                             Días Restantes
                           </th>
                           <th scope="col"
-                            class="px-6 py-3 justify-items-center text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100">
+                            class="px-6 py-3 justify-items-center text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             <div class="flex items-center space-x-1">
                               <span>Acciones</span>
                             </div>
@@ -191,19 +200,19 @@
                           <!-- Acciones -->
                           <td class="px-6 py-4 text-right text-sm font-medium">
                             <div class="flex justify-center space-x-2">
-                              <button class="text-blue-600 hover:text-blue-900 transition-colors" data-title="Agregar lote"
+                              <button class="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors" data-title="Agregar lote"
                                 data-modal-target="popup-modal-product" (click)="showModalCreate(product.Id,'AgregarLot')" >
                                 <i class="fa fa-plus" aria-hidden="true"></i>
                               </button>
                               <button
-                                    class="text-blue-600 hover:text-blue-900 transition-colors"
+                                    class="p-2 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
                                     data-title="Editar lote"  data-modal-target="popup-modal-product" (click)="showModalCreate(lot.Id,'EditarLot')"
                                   >
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                     </svg>
                               </button>
-                              <button (click)="showAlert(lot.Id,'lot')"  class="text-red-600 hover:text-red-900 transition-colors"
+                              <button (click)="showAlert(lot.Id,'lot')"  class="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
                                 data-title="Eliminar lote">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -222,6 +231,7 @@
           </ng-container>
         </tbody>
       </table>
+      <app-table-pager [total]="(productss() | searchFilter: q() | columnFilter: filters() : sortAccessors).length" [page]="page()" [pageSize]="pageSize()" (pageChange)="page.set($event)" (pageSizeChange)="pageSize.set($event); page.set(1)" />
     </div>
 
     <!-- Footer -->
@@ -242,14 +252,13 @@
 <div id="popup-modal-product" tabindex="-1"
   class="bg-black bg-opacity-50 w-screen h-screen hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center md:inset-0 max-h-full">
   <div class="relative p-4 w-full max-h-full items-center justify-center flex">
-    <div class="relative bg-white rounded-lg shadow-sm dark:bg-gray-700 lg:w-[43rem] md:w-3/4 sm:w-full">
-      <div class="p-4 md:p-5 text-center">
-        <hr>
+    <div class="relative bg-white rounded-2xl shadow-xl overflow-hidden lg:w-[43rem] md:w-3/4 sm:w-full max-h-[90vh] overflow-y-auto">
+      <div class="text-left">
         <form action="" [formGroup]="frmForm" class="form" (ngSubmit)="onSubmit()">
-          <div class="bg-indigo-600 p-6 text-white justify-items-center mb-3">
+          <div class="bg-indigo-600 px-6 py-4 text-white mb-3">
             <div class="flex items-center">
               <i class="fas fa-truck text-2xl mr-3"></i>
-              <h1 class="text-2xl font-bold">{{ msgheader }}</h1>
+              <h1 class="text-xl font-bold">{{ msgheader }}</h1>
             </div>
             <p class="mt-2 text-indigo-100">{{ msgbody }}</p>
           </div>
@@ -265,21 +274,21 @@
             <div id="inputs-container" class="lg:col-span-2 max-h-96 overflow-y-auto max-sm:max-h-48">
               <div class="grid gap-4 gap-y-2 text-sm grid-cols-1 md:grid-cols-5">
                 <div class="md:col-span-5 mt-8">
-                  <label class="flex" for="Name">Nombre <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="Name">Nombre <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input type="text" name="Name" id="Name" formControlName="Name"
-                    class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="Nombre del producto" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" placeholder="Nombre del producto" />
                   <div *ngIf="frmForm.get('Name')?.touched && frmForm.get('Name')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('Name')?.errors?.['required']">Nombre del producto requerido</div>
                   </div>
                 </div>
                 <div class="md:col-span-2">
-                  <label class="flex" for="SubCategoryName">Sub categoria <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="SubCategoryName">Sub categoria <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input type="text" name="SubCategoryName" id="SubCategoryName" formControlName="SubCategoryName"
                     [formControl]="searchSubcategoryControl" placeholder="Seleccion la sub categoria"
-                    class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" (input)="onSearchSubCategory()" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" (input)="onSearchSubCategory()" />
                   <input type="text" name="SubCategoryId" id="SubCategoryId" formControlName="SubCategoryId"
-                    class="h-10 border mt-1 rounded px-4 hidden w-full bg-gray-50" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100 hidden" />
                   <div *ngIf="suggestionSubCategories.length > 0"
                     class="absolute z-10 w-[42%] mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
                     <div *ngFor="let subcate of suggestionSubCategories" class="p-3  hover:bg-gray-50 cursor-pointer"
@@ -288,18 +297,18 @@
                     </div>
                   </div>
                   <div *ngIf="frmForm.get('SubCategoryId')?.touched && frmForm.get('SubCategoryId')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('SubCategoryId')?.errors?.['required']">Subcategoria requerida.</div>
                   </div>
                 </div>
 
                 <div class="md:col-span-3 mb-2">
-                  <label class="flex" for="PresentationName">Presentación <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="PresentationName">Presentación <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input name="PresentationName" id="PresentationName" placeholder="Seleccione la presentación"
                     [formControl]="searchPresentationControl" formControlName="PresentationName"
-                    class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" value="" />
                   <input type="text" name="PresentationId" id="PresentationId" formControlName="PresentationId"
-                    class="h-10 border mt-1 rounded px-4 hidden w-full bg-gray-50" (input)="onSearchPresentation()" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100 hidden" (input)="onSearchPresentation()" />
                   <div *ngIf="suggestionPresentations.length > 0"
                     class="absolute z-10 w-[51%] mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
                     <div *ngFor="let presentation of suggestionPresentations"
@@ -308,7 +317,7 @@
                     </div>
                   </div>
                   <div *ngIf="frmForm.get('PresentationId')?.touched && frmForm.get('PresentationId')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('PresentationId')?.errors?.['required']">Presentación requerida.</div>
                   </div>
                 </div>
@@ -317,12 +326,12 @@
 
               <!-- Supplier -->
               <div class="md:col-span-2">
-                <label class="flex" for="CompanyName">Proveedor <p class="text-red-500">*</p></label>
+                <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="CompanyName">Proveedor <span class="text-red-500" aria-hidden="true">*</span></label>
                 <input type="text" name="CompanyName" formControlName="CompanyName" [formControl]="searchControl"
-                  class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="Seleccion el proveedor..."
+                  class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" placeholder="Seleccion el proveedor..."
                   (input)="onSearch()">
                 <input type="text" name="SupplierId" id="SupplierId" formControlName="SupplierId"
-                  class="h-10 border mt-1 rounded px-4 hidden w-full bg-gray-50" />
+                  class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100 hidden" />
                 <div *ngIf="suggestions.length > 0"
                   class="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
                   <div *ngFor="let suggestion of suggestions" class="p-3  hover:bg-gray-50 cursor-pointer"
@@ -331,7 +340,7 @@
                   </div>
                 </div>
                 <div *ngIf="frmForm.get('SupplierId')?.touched && frmForm.get('SupplierId')?.invalid"
-                  class="text-lg text-red-700 p-2 mt-1">
+                  class="text-sm text-red-600 mt-1" role="alert">
                   <div *ngIf="frmForm.get('SupplierId')?.errors?.['required']">Proveedor requerido</div>
                 </div>
               </div>
@@ -339,7 +348,7 @@
 
               <!-- Photo -->
               <div class="md:col-span-2 mt-4">
-                <label class="flex" for="Email">Image del producto</label>
+                <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="Email">Image del producto</label>
 
                 <div class="flex items-center justify-center w-full">
                   <!-- Componente de Upload -->
@@ -354,7 +363,7 @@
 
               <!-- Description -->
               <div class="md:col-span-3">
-                <label class="flex" for="Description">Descripcion</label>
+                <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="Description">Descripcion</label>
                 <textarea type="text" name="Description" id="Name" formControlName="Description"
                   class="resize-none border mt-1 rounded px-4 w-full h-36 bg-gray-50" value=""
                   placeholder="Ingresa la descripcion">
@@ -378,54 +387,54 @@
               <div class="grid gap-4 gap-y-2 text-sm grid-cols-1 md:grid-cols-5">
 
                 <div class="md:col-span-2 mt-9">
-                  <label class="flex" for="LotCode">Lote del producdo <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="LotCode">Lote del producdo <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input type="text" name="LotCode" id="Name" formControlName="LotCode"
-                    class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="Lote del producdo" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" placeholder="Lote del producdo" />
                   <div *ngIf="frmForm.get('LotCode')?.touched && frmForm.get('LotCode')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('LotCode')?.errors?.['required']">Codigo de lote del producto requerido
                     </div>
                   </div>
                 </div>
 
                 <div class="md:col-span-3 mb-2 mt-9">
-                  <label class="flex" for="ProductCode">Codigo del producto <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="ProductCode">Codigo del producto <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input name="ProductCode" id="ProductCode" placeholder="Ingresa el codigo del producto"
-                    formControlName="ProductCode" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" />
+                    formControlName="ProductCode" class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" />
 
                   <div *ngIf="frmForm.get('ProductCode')?.touched && frmForm.get('ProductCode')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('ProductCode')?.errors?.['required']">Codigo del prodducto requerido.</div>
                   </div>
                 </div>
 
                 <div class="md:col-span-2">
-                  <label class="flex" for="PurchasePrice">Precio de compra <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="PurchasePrice">Precio de compra <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input type="text" name="PurchasePrice" id="Name" formControlName="PurchasePrice"
-                    class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" placeholder="Precio de compra" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" placeholder="Precio de compra" />
                   <div *ngIf="frmForm.get('PurchasePrice')?.touched && frmForm.get('PurchasePrice')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('PurchasePrice')?.errors?.['required']">Precio de compra requerido</div>
                   </div>
                 </div>
 
                 <div class="md:col-span-2 mb-2">
-                  <label class="flex" for="SalePrice">Precio de venta <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="SalePrice">Precio de venta <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input name="SalePrice" id="SalePrice" placeholder="Precio de venta" formControlName="SalePrice"
-                    class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" />
 
                   <div *ngIf="frmForm.get('SalePrice')?.touched && frmForm.get('SalePrice')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('SalePrice')?.errors?.['required']">Precio de venta requerido.</div>
                   </div>
                 </div>
                 <div class="md:col-span-1 mb-2">
-                  <label class="flex" for="ProductCode">Stock <p class="text-red-500">*</p></label>
+                  <label class="flex items-center gap-1 text-sm font-medium text-gray-700" for="ProductCode">Stock <span class="text-red-500" aria-hidden="true">*</span></label>
                   <input name="stock" id="stock" placeholder="Sotck" formControlName="stock"
-                    class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" />
+                    class="mt-1 block w-full h-11 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 placeholder-gray-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-gray-100" />
 
                   <div *ngIf="frmForm.get('stock')?.touched && frmForm.get('stock')?.invalid"
-                    class="text-lg text-red-700 p-2 mt-1">
+                    class="text-sm text-red-600 mt-1" role="alert">
                     <div *ngIf="frmForm.get('stock')?.errors?.['required']">Stock requerido.</div>
                   </div>
                 </div>
@@ -449,13 +458,13 @@
 
           <!-- Botones -->
           <div
-            class="justify-end p-4 border-t border-gray-200 rounded-b-lg flex items-center space-x-2 dark:border-gray-600">
+            class="abm-footer flex justify-end gap-2 px-6 py-4 mt-6 bg-gray-50 border-t border-gray-200">
             <button (click)="hideModal()" data-modal-hide="popup-modal-product" type="button"
-              class="py-2.5 px-5 ms-3 text-sm font-medium text-gray-900 focus:outline-none bg-white rounded-lg border border-gray-200 hover:bg-gray-100 hover:text-blue-700 focus:z-10 focus:ring-4 focus:ring-gray-100 dark:focus:ring-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-600 dark:hover:text-white dark:hover:bg-gray-700">
+              class="px-5 py-2.5 text-sm font-medium text-gray-700 bg-white rounded-lg border border-gray-300 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-300">
               Cancelar
             </button>
             <button data-modal-hide="popup-modal-product" type="submit"
-              class="text-white bg-purple-600 hover:bg-purple-900 focus:ring-4 focus:outline-none focus:ring-red-300 dark:focus:ring-red-800 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center">
+              class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-300">
               Guardar
             </button>
           </div>

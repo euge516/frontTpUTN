@@ -2,9 +2,17 @@ import { Routes } from '@angular/router';
 import { ProductFormComponent } from '@features/products/product-form/product-form.component';
 import { authGuardGuard } from './guards/auth-guard.guard';
 import { roleGuard } from './guards/role.guard';
-import { HeaderComponent } from './layout/header/header.component';
+import { menuAccessGuard } from './guards/menu-access.guard';
+import { LayoutShellComponent } from './layout/layout-shell/layout-shell.component';
 import SupplierListComponent from './modules/suppliers/supplier-list/supplier-list.component';
 import { PresentationsComponent } from './modules/presentations/presentations.component';
+import { ADMIN_ROLES, CLIENT_ROLES, POS_ROLES } from 'shared/config/role-routes';
+
+/** Rutas de gestión: sesión + rol + que figuren en el menú asignado al usuario en BD. */
+const admin = (roles: string[] = ADMIN_ROLES) => ({
+  canActivate: [authGuardGuard, roleGuard, menuAccessGuard],
+  data: { roles },
+});
 
 export const routes: Routes = [
       {
@@ -12,9 +20,36 @@ export const routes: Routes = [
         loadChildren: () => import('./auth/auth.route')
       },
       {
+        // Portada. El layout (e-commerce o sidebar) lo decide LayoutShellComponent según el rol.
+        path:'',
+        component:LayoutShellComponent,
+        pathMatch:'full',
+        children:[
+          { path:'', loadComponent: () => import('@features/landing/landing.component').then(m => m.LandingComponent) }
+        ]
+      },
+      {
+        // Punto de venta: EMPLEADO / ADMIN / SUPER_ADMIN, con sidebar.
+        path:'pos',
+        component:LayoutShellComponent,
+        children:[
+          { path:'',        ...admin(POS_ROLES), loadComponent: () => import('@features/pos/pos.component') },
+          { path:'prices',  ...admin(POS_ROLES), loadComponent: () => import('@features/pos/prices.component') },
+          { path:'tickets', ...admin(POS_ROLES), loadComponent: () => import('@features/pos/tickets.component') },
+          { path:'cash',    ...admin(POS_ROLES), loadComponent: () => import('@features/pos/cash.component') },
+        ]
+      },
+      {
+        // Backoffice de pedidos online.
+        path:'orders',
+        component:LayoutShellComponent,
+        children:[
+          { path:'', ...admin(POS_ROLES), loadComponent: () => import('@features/orders/orders-admin.component') }
+        ]
+      },
+      {
         path:'products',
-        component:HeaderComponent,
-        // canActivate:[authGuardGuard],
+        component:LayoutShellComponent,
         children:
         [
           { path: '',  redirectTo: 'products',  pathMatch: 'full'},
@@ -23,61 +58,59 @@ export const routes: Routes = [
             loadComponent: () =>
             import('@features/products/products.component').then(m => m.ProductsComponent),
           },
-          {
-            path: 'ProductActions',
-            component: ProductFormComponent,
-            canActivate:[authGuardGuard,roleGuard],
-            data: { roles: ['Admin'] } // formulario standalone
-          },
-          {
-            path: 'suplierActions',
-            component: SupplierListComponent,
-            canActivate:[authGuardGuard,roleGuard],
-            data: { roles: ['Admin'] } // formulario standalone
-          },
-          {
-            path: 'presentationactions',
-            component: PresentationsComponent,
-            canActivate:[authGuardGuard,roleGuard],
-            data: { roles: ['Admin'] } // formulario standalone
-          },
+          { path: 'ProductActions', component: ProductFormComponent, ...admin() },
+          { path: 'suplierActions', component: SupplierListComponent, ...admin() },
+          { path: 'presentationactions', component: PresentationsComponent, ...admin() },
           {
             path: 'products/:id',
             loadComponent: () => import('@features/products/details/details.component').then(m => m.DetailsComponent), // detalles standalone
           },
           {
+            path:'cart',
+            loadComponent: () => import('@features/cart/cart.component').then(m => m.CartComponent)
+          },
+          {
+            // Login obligatorio para pagar; el carrito (localStorage) sobrevive y se vuelve acá tras el login.
             path:'checkout',
-            // canActivate: [authGuardGuard],
-            loadComponent: () => import('./features/checkout/checkout.component')
+            canActivate:[authGuardGuard, roleGuard],
+            data:{ roles: CLIENT_ROLES },
+            loadComponent: () => import('@features/checkout/checkout.component')
+          },
+          {
+            path:'my-orders',
+            canActivate:[authGuardGuard, roleGuard],
+            data:{ roles: CLIENT_ROLES },
+            loadComponent: () => import('@features/orders/my-orders.component')
+          },
+          {
+            path:'order/:code',
+            canActivate:[authGuardGuard],
+            loadComponent: () => import('@features/order/order-confirmation.component')
           },
           {
             path:'categoryactions',
-            canActivate:[authGuardGuard,roleGuard],
-            data: { roles: ['Admin'] },
+            ...admin(),
             loadComponent: () => import('./modules/categories/category-list/category-list.component') // componente standalone
           },
           {
             path: 'lotactions',
-            data: { roles: ['Admin'] },
+            ...admin(),
             loadComponent: () => import('./modules/lots/lot-list/lot-list.component')
           },
-       {
+          {
             path:'supplieractions',
-            canActivate:[authGuardGuard,roleGuard],
-            data: { roles: ['Admin'] },
+            ...admin(),
             loadComponent: () => import('./modules/suppliers/supplier-list/supplier-list.component')
           },
           {
             path:'UserActions',
-            canActivate:[authGuardGuard,roleGuard],
-            data: { roles: ['Admin'] },
+            ...admin(),
             loadComponent: () => import('./modules/users/users-list/users-list.component')
           },
           {
             path:'assignmenu',
-            canActivate:[authGuardGuard,roleGuard],
-            data: { roles: ['Admin'] },
-            loadComponent: () => import('./modules/assignuser/assignuser.component').then( u => u.AssignuserComponent)
+            ...admin(),
+            loadComponent: () => import('./modules/menu-assignment/menu-assignment.component').then( m => m.MenuAssignmentComponent)
           }
         ]
       },
@@ -86,8 +119,7 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/unauthorized/unauthorized.component').then( u => u.UnauthorizedComponent)
       }
       ,
-      { path:'',redirectTo: 'products', pathMatch:'full' },
-      { path:'**', redirectTo: 'products',pathMatch:'full' }
+      { path:'**', redirectTo: '', pathMatch:'full' }
 ];
 
 export default routes;

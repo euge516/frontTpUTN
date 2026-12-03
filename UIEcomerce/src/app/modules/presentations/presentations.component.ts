@@ -1,5 +1,17 @@
+import { SearchFilterPipe } from 'shared/pipes/search-filter.pipe';
+import { PaginatePipe } from 'shared/pipes/paginate.pipe';
+import { SortByPipe, SortState } from 'shared/pipes/sort-by.pipe';
+import { ColumnFilterPipe, ColumnFilters } from 'shared/pipes/column-filter.pipe';
+import { TableExportComponent } from 'shared/components/table-export.component';
+import { ExportColumn, ExportService } from 'shared/services/export.service';
+import { createColumnVisibility } from 'shared/utils/column-visibility';
+import { ColumnPickerComponent } from 'shared/components/column-picker.component';
+import { ColumnFilterComponent } from 'shared/components/column-filter.component';
+import { SortableDirective } from 'shared/directives/sortable.directive';
+import { TablePagerComponent } from 'shared/components/table-pager.component';
+import { TableSearchComponent } from 'shared/components/table-search.component';
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -14,11 +26,25 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-presentations',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, CommonModule],
+  imports: [SearchFilterPipe, PaginatePipe, SortByPipe, SortableDirective, ColumnFilterPipe, ColumnFilterComponent, TableExportComponent, ColumnPickerComponent, TableSearchComponent, TablePagerComponent, DatePipe, ReactiveFormsModule, CommonModule],
   templateUrl: './presentations.component.html',
   styleUrl: './presentations.component.scss',
 })
 export class PresentationsComponent {
+  /** Texto del buscador de la tabla. */
+  readonly q = signal('');
+  readonly page = signal(1);
+  readonly sort = signal<SortState | null>(null);
+  readonly filters = signal<ColumnFilters>({});
+  /** Columnas que se exportan a CSV/PDF. */
+  readonly exportColumns: ExportColumn[] = [
+    { header: 'Presentación', tableIndex: 1, value: (r: any) => r.Name },
+    { header: 'Descripción', tableIndex: 2, value: (r: any) => r.Description },
+    { header: 'Fecha creación', tableIndex: 3, value: (r: any) => ExportService.date(r.CreatedDate) },
+  ];
+  /** Columnas visibles (lo oculto tampoco se exporta). */
+  readonly cols = createColumnVisibility(() => this.exportColumns, 'presentaciones');
+  readonly pageSize = signal(10);
   frmForm!: FormGroup;
 
   public msgheader: string = 'Agregar nueva presentacion';

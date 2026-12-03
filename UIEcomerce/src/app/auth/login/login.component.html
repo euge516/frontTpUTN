@@ -30,7 +30,7 @@
                         Ingresar
                     </button>
                     <p class="text-sm font-light text-gray-500 dark:text-gray-400">
-                        ¿No tiene cuenta todavia? <a href="auth/register" class="font-medium text-primary-600 hover:underline dark:text-primary-500">Registrar</a>
+                        ¿No tiene cuenta todavia? <a routerLink="/auth/register" [queryParams]="{ returnUrl: route.snapshot.queryParamMap.get('returnUrl') }" class="font-medium text-primary-600 hover:underline dark:text-primary-500">Registrar</a>
                     </p>
                 </form>
             </div>

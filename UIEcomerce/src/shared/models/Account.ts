@@ -4,7 +4,8 @@ import { Role } from './role.interface';
 export interface Account {
     Id?: string;
     UserId?: string;
-    RoleId: string;
+    /** Solo lectura: el rol lo asigna el backend; nunca se envía en el registro. */
+    RoleId?: string;
     UserName: string;
     UserPass: string;
     EmailValidated: boolean;

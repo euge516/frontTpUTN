@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "include": [
+    "src/shared/**/*.spec.ts",
+    "src/app/guards/*.spec.ts",
+    "src/app/features/checkout/*.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

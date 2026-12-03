@@ -1,16 +1,28 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LotsService } from '@api/lot.service';
 import { Lot } from 'shared/models/lot.interface';
 import { ToastrService } from "ngx-toastr";
 import Swal from 'sweetalert2';
 import { ProductsService } from '@api/products.service';
+import { SearchFilterPipe } from 'shared/pipes/search-filter.pipe';
+import { PaginatePipe } from 'shared/pipes/paginate.pipe';
+import { SortByPipe, SortState } from 'shared/pipes/sort-by.pipe';
+import { ColumnFilterPipe, ColumnFilters } from 'shared/pipes/column-filter.pipe';
+import { TableExportComponent } from 'shared/components/table-export.component';
+import { ExportColumn, ExportService } from 'shared/services/export.service';
+import { createColumnVisibility } from 'shared/utils/column-visibility';
+import { ColumnPickerComponent } from 'shared/components/column-picker.component';
+import { ColumnFilterComponent } from 'shared/components/column-filter.component';
+import { SortableDirective } from 'shared/directives/sortable.directive';
+import { TablePagerComponent } from 'shared/components/table-pager.component';
+import { TableSearchComponent } from 'shared/components/table-search.component';
 
 @Component({
   selector: 'app-lot-list',
   standalone: true,
-  imports: [
+  imports: [SearchFilterPipe, PaginatePipe, SortByPipe, SortableDirective, ColumnFilterPipe, ColumnFilterComponent, TableExportComponent, ColumnPickerComponent, TableSearchComponent, TablePagerComponent, 
     DatePipe, ReactiveFormsModule, CommonModule
   ],
   templateUrl: './lot-list.component.html',
@@ -18,6 +30,23 @@ import { ProductsService } from '@api/products.service';
 })
 
 export default class LotListComponent {
+  /** Texto del buscador de la tabla. */
+  readonly q = signal('');
+  readonly page = signal(1);
+  readonly sort = signal<SortState | null>(null);
+  readonly filters = signal<ColumnFilters>({});
+  /** Columnas que se exportan a CSV/PDF. */
+  readonly exportColumns: ExportColumn[] = [
+    { header: 'Código Lote', tableIndex: 1, value: (r: any) => r.LotCode },
+    { header: 'Código Producto', tableIndex: 2, value: (r: any) => r.ProductCode },
+    { header: 'Stock', tableIndex: 3, value: (r: any) => Number(r.stock) },
+    { header: 'Precio Compra', tableIndex: 4, value: (r: any) => Number(r.PurchasePrice) },
+    { header: 'Precio Venta', tableIndex: 5, value: (r: any) => Number(r.SalePrice) },
+    { header: 'Vencimiento', tableIndex: 6, value: (r: any) => ExportService.date(r.ExpiredDate) },
+  ];
+  /** Columnas visibles (lo oculto tampoco se exporta). */
+  readonly cols = createColumnVisibility(() => this.exportColumns, 'lotes');
+  readonly pageSize = signal(10);
   frmForm!: FormGroup;
 
   public titlemsg: String = 'Lista de Lotes';

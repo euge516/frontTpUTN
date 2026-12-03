@@ -1,5 +1,17 @@
+import { SearchFilterPipe } from 'shared/pipes/search-filter.pipe';
+import { PaginatePipe } from 'shared/pipes/paginate.pipe';
+import { SortByPipe, SortState } from 'shared/pipes/sort-by.pipe';
+import { ColumnFilterPipe, ColumnFilters } from 'shared/pipes/column-filter.pipe';
+import { TableExportComponent } from 'shared/components/table-export.component';
+import { ExportColumn, ExportService } from 'shared/services/export.service';
+import { createColumnVisibility } from 'shared/utils/column-visibility';
+import { ColumnPickerComponent } from 'shared/components/column-picker.component';
+import { ColumnFilterComponent } from 'shared/components/column-filter.component';
+import { SortableDirective } from 'shared/directives/sortable.directive';
+import { TablePagerComponent } from 'shared/components/table-pager.component';
+import { TableSearchComponent } from 'shared/components/table-search.component';
 import { Category } from './../../../../shared/models/category.interface';
-import { Component, ElementRef, inject } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import {
   FormBuilder,
   FormControl,
@@ -27,7 +39,7 @@ import { LotsService } from '@api/lot.service';
 @Component({
   selector: 'app-product-form',
   standalone: true, // <- importante
-  imports: [
+  imports: [SearchFilterPipe, PaginatePipe, SortByPipe, SortableDirective, ColumnFilterPipe, ColumnFilterComponent, TableExportComponent, ColumnPickerComponent, TableSearchComponent, TablePagerComponent, 
     ReactiveFormsModule,
     CommonModule,
     CloudinaryUploadComponent,
@@ -37,6 +49,37 @@ import { LotsService } from '@api/lot.service';
   styleUrls: ['./product-form.component.scss'],
 })
 export class ProductFormComponent {
+  /** Texto del buscador de la tabla. */
+  readonly q = signal('');
+  readonly page = signal(1);
+  readonly sort = signal<SortState | null>(null);
+  readonly filters = signal<ColumnFilters>({});
+  /** Columnas calculadas (no existen como campo del producto). */
+  readonly sortAccessors = {
+    stockTotal: (p: Product) => (p.lots ?? []).reduce((s, l) => s + Number(l.stock), 0),
+    lotCount: (p: Product) => p.lots?.length ?? 0,
+  };
+  /** Columnas que se exportan a CSV/PDF. */
+  readonly exportColumns: ExportColumn[] = [
+    { header: 'Producto', tableIndex: 2, value: (r: any) => r.Name },
+    { header: 'Presentación', tableIndex: 3, value: (r: any) => r.Presentation?.Name },
+    { header: 'Categoría', tableIndex: 4, value: (r: any) => r.SubCategory?.Name },
+    { header: 'Proveedor', tableIndex: 5, value: (r: any) => r.Supplier?.CompanyName },
+    { header: 'Stock total', tableIndex: 6, value: (r: any) => this.sortAccessors.stockTotal(r) },
+    { header: 'Lotes', tableIndex: 7, value: (r: any) => this.sortAccessors.lotCount(r) },
+  ];
+  /** Columnas de la tabla de lotes que se muestra al expandir un producto. */
+  readonly lotColumns: ExportColumn[] = [
+    { header: 'N° de Lote', tableIndex: 1, value: () => '' },
+    { header: 'Cantidad', tableIndex: 2, value: () => '' },
+    { header: 'Fecha de Expiración', tableIndex: 3, value: () => '' },
+    { header: 'Estado', tableIndex: 4, value: () => '' },
+    { header: 'Días Restantes', tableIndex: 5, value: () => '' },
+  ];
+  readonly lotCols = createColumnVisibility(() => this.lotColumns, 'producto-lotes');
+  /** Columnas visibles (lo oculto tampoco se exporta). */
+  readonly cols = createColumnVisibility(() => this.exportColumns, 'productos');
+  readonly pageSize = signal(10);
   products: Product[] = [];
   filteredProducts: Product[] = [];
 

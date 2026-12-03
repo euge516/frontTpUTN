@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:panda": "ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.spec.panda.json --include=src/shared/**/*.spec.ts --include=src/app/guards/*.spec.ts --include=src/app/features/checkout/*.spec.ts"
   },
   "private": true,
   "dependencies": {
@@ -21,9 +22,12 @@
     "@auth0/angular-jwt": "^5.2.0",
     "@ngrx/signals": "^17.2.0",
     "@stripe/stripe-js": "^3.4.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "jwt-decode": "^4.0.0",
     "ngx-toastr": "^18.0.0",
     "rxjs": "~7.8.0",
+    "socket.io-client": "^4.8.4",
     "sweetalert2": "^11.26.2",
     "tslib": "^2.3.0",
     "zone.js": "~0.14.3"

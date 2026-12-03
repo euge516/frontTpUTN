@@ -4,11 +4,14 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ProductsService } from '@api/products.service';
 import { Product } from 'shared/models/product';
 import { CartStore } from 'shared/store/shopping-cart.store';
+import { ColumnPickerComponent } from 'shared/components/column-picker.component';
+import { ExportColumn } from 'shared/services/export.service';
+import { createColumnVisibility } from 'shared/utils/column-visibility';
 
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe],
+  imports: [CommonModule, CurrencyPipe, ColumnPickerComponent],
   templateUrl: './details.component.html',
   styleUrls: ['./details.component.scss'], // <- corregido
 })
@@ -19,6 +22,14 @@ export class DetailsComponent implements OnInit { // <- export nombrado
   private readonly productSvc = inject(ProductsService);
   private readonly _sanitizer = inject(DomSanitizer);
   private readonly cartStore = inject(CartStore);
+
+  readonly detailColumns: ExportColumn[] = [
+    { header: 'Imagen', value: () => '' },
+    { header: 'Categoría', value: () => '' },
+    { header: 'Calificación', value: () => '' },
+  ];
+  readonly cols = createColumnVisibility(() => this.detailColumns, 'ecommerce-detalle');
+  readonly show = (header: string) => !this.cols.hidden().includes(header);
 
   starsArray: number[] = new Array(5).fill(0);
 

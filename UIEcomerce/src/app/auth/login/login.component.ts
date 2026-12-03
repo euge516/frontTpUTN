@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { homeForRole } from 'shared/config/role-routes';
 import { Tokens } from 'shared/models/token';
 import { AuthService } from 'shared/services/auth.service';
 import { DecoderTokenService } from 'shared/services/decoder.token.service';
@@ -11,7 +12,7 @@ import { UserMenuService } from 'shared/services/user.menu.service';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [ReactiveFormsModule, CommonModule, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })
@@ -22,6 +23,7 @@ export default class LoginComponent {
   constructor(
     private readonly taskService: TaskService,
     private readonly router: Router,
+    protected readonly route: ActivatedRoute,
     private readonly fb:FormBuilder
   ){
       this.Initial();
@@ -35,11 +37,10 @@ export default class LoginComponent {
   }
   Submit(){
     if( this.authForm.valid){
-      debugger;
       this.taskService.Authentication(this.authForm.value).subscribe(
         (data:any) =>{
           if(data){
-              this.router.navigate(['/products']);
+              this.router.navigateByUrl(this.destinationAfterLogin());
           }
           else{
             alert('Usuario y/o contraseña incorrecto')
@@ -50,5 +51,12 @@ export default class LoginComponent {
     else{
       alert('Debe ingresar los datos');
     }
+  }
+
+  /** returnUrl (solo rutas internas, evita open-redirect) o el home del rol: Empleado→/pos, resto→/. */
+  private destinationAfterLogin(): string {
+    const ret = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (ret && ret.startsWith('/') && !ret.startsWith('//')) return ret;
+    return homeForRole(localStorage.getItem('ROLE'));
   }
 }

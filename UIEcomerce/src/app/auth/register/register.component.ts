@@ -1,11 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { FormGroup, FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormGroup, FormBuilder, ValidationErrors, ValidatorFn, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { User } from 'shared/models/user';
 import { RegisterService } from 'shared/services/register.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+
+/** La confirmación debe coincidir con la contraseña. */
+const passwordsMatch: ValidatorFn = (g: AbstractControl): ValidationErrors | null =>
+  g.get('UserPass')?.value === g.get('ConfUserPass')?.value ? null : { passwordMismatch: true };
 
 @Component({
   selector: 'app-register',
@@ -38,9 +42,9 @@ export default class RegisterComponent {
         StreetNumber: ['',[Validators.required]],
         BetweenStreet: ['',[Validators.required]],
         UserName: ['',[Validators.required]],
-        UserPass: ['',[Validators.required]],
+        UserPass: ['',[Validators.required, Validators.minLength(8), Validators.maxLength(20)]],
         ConfUserPass: ['',[Validators.required]]
-      });
+      }, { validators: passwordsMatch });
     }
 
   onSubmit(): void {
@@ -61,7 +65,6 @@ export default class RegisterComponent {
             auth:{
               UserName: formData.UserName,
               UserPass: formData.UserPass,
-              RoleId: '', // Default role, can be changed later
               EmailValidated: false,
             },
             Email: formData.Email,

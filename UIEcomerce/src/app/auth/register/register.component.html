@@ -114,8 +114,10 @@
                 <div class="md:col-span-6 mb-2">
                     <label class="flex"  for="ConfUserPass">Confirmar contraseña <p class="text-red-500">*</p></label>
                     <input type="password" name="ConfUserPass" id="ConfUserPass" formControlName="ConfUserPass" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" />
+                      <div *ngIf="registerForm.get('ConfUserPass')?.touched && registerForm.errors?.['passwordMismatch']" class="text-lg text-red-700 p-2 mt-1">Las contraseñas no coinciden.</div>
                       <div *ngIf="registerForm.get('ConfUserPass')?.touched && registerForm.get('ConfUserPass')?.invalid" class="text-lg text-red-700 p-2 mt-1">
                           <div *ngIf="registerForm.get('ConfUserPass')?.errors?.['required']">Confirmar contraseña requerida.</div>
+                          
                       </div>
                   </div>
 

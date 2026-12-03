@@ -36,8 +36,12 @@ export class AuthService {
      }
   }
 
+  /** Rol del usuario (guardado al iniciar sesión). */
+  role(): string | null {
+    return localStorage.getItem('ROLE');
+  }
+
   hasAnyRole(roles: string[]): boolean {
-    debugger;
     // const userRoles = JSON.parse(localStorage.getItem('ROLE') || '[]') as Array<string>;
     // const hasRole = userRoles.some(role => roles.includes(role));
      const userRoles = localStorage.getItem('ROLE');

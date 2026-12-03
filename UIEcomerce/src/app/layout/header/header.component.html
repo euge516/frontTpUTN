@@ -18,7 +18,9 @@
       <!-- Logo -->
       <div class="flex-shrink-0 flex items-center">
         <img class="w-8 h-8 mr-2 rounded-full" src="../../../assets/img/images.png" alt="logo">
-        <a routerLink="/" class="text-2xl font-bold text-indigo-600">TP<span class="text-gray-800"> UTN</span></a>
+        <a routerLink="/" class="text-2xl font-bold text-indigo-600">Pan<span class="text-gray-800">da</span></a>
+        <a *appHasRole="posRoles" routerLink="/pos" class="ml-4 px-3 py-1 text-sm rounded bg-indigo-600 text-white hover:bg-indigo-700">Ventas</a>
+        <a *appHasRole="clientRoles" routerLink="/products/my-orders" class="ml-4 text-sm text-gray-700 hover:text-indigo-600">Mis pedidos</a>
       </div>
 
       <!-- Búsqueda (Desktop) -->
@@ -47,7 +49,7 @@
             <a routerLink="/products" class="mr-6">Usuario no conectado</a>
           }
           <div class="relative" (mouseenter)="showCart.set(true)" (mouseleave)="showCart.set(false)">
-            <a routerLink="/products/checkout">
+            <a routerLink="/products/cart" aria-label="Ver carrito">
               <svg fill="none" height="25" viewBox="0 0 15 15" width="25" xmlns="http://www.w3.org/2000/svg">
                 <path
                   d="M0.978822 0.356323L0.0209961 0.643671L3.12789 11H14.9999V4.5C14.9999 3.11929 13.8806 2 12.4999 2H1.47192L0.978822 0.356323Z"
@@ -59,16 +61,17 @@
                   d="M12.5 12C11.6716 12 11 12.6716 11 13.5C11 14.3284 11.6716 15 12.5 15C13.3284 15 14 14.3284 14 13.5C14 12.6716 13.3284 12 12.5 12ZM12 13.5C12 13.2239 12.2239 13 12.5 13C12.7761 13 13 13.2239 13 13.5C13 13.7761 12.7761 14 12.5 14C12.2239 14 12 13.7761 12 13.5Z"
                   fill="black" fill-rule="evenodd" />
               </svg>
-              <span class="absolute right-0 px-1 text-lg font-bold text-white -top-1">{{ cartStore.productsCount()
-                }}</span></a>
+              <span class="absolute -top-2 -right-3 min-w-[1.25rem] h-5 px-1 flex items-center justify-center rounded-full text-xs font-bold text-white transition-colors"
+                [class.bg-indigo-600]="cartStore.productsCount() > 0" [class.bg-gray-400]="cartStore.productsCount() === 0"
+                aria-live="polite" [attr.aria-label]="cartStore.productsCount() + ' unidades en el carrito'">{{ cartStore.productsCount() }}</span></a>
 
             @if (showCart() && cartStore.productsCount()) {
             <div [ngClass]="{'show-cart-animation': showCart()}"
               class="absolute right-0 z-30 w-48 p-2 mt-2 text-white rounded-sm bg-slate-400">
               @for (product of cartStore.products(); track $index) {
               <div class="flex items-center justify-between">
-                <span>{{ product.qty }} {{ product.Name | slice:0:10 }} {{ product.lots[0].SalePrice ||
-                  product.lots[0].SalePrice | currency}}</span>
+                <span>{{ product.qty }} × {{ product.Name | slice:0:14 }}</span>
+                <span class="font-semibold">{{ product.subTotal | currency }}</span>
               </div>
               }
               <hr class="my-4 border-gray-500 border-t-1" />
@@ -149,7 +152,7 @@
       <div class="flex space-x-8">
         @for (item of menus$; track $index) {
         @if ( !item.HasSubMenu) {
-        <a href="{{ item.Url }}"
+        <a [routerLink]="link(item.Url)"
           class="py-3 px-1 text-gray-700 {{ item.Position === 0 ? 'border-b-2 border-blue-600 pb-1' : ''}} hover:text-indigo-600 font-medium border-b-2 border-transparent hover:border-indigo-600">
           {{ item.Name }}
         </a>
@@ -162,9 +165,15 @@
             <i class="fas fa-chevron-down ml-1 text-xs"></i>
           </button>
           <div class="absolute left-0 mt-0 w-56 bg-white rounded-md shadow-lg z-50 hidden group-hover:block">
-            @for (subitem of item.SubMenu; track $index) {
-            <a href="{{ subitem.Url }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 hover:text-indigo-600">{{
-              subitem.Name }}</a>
+            @if (isCategoryMenu(item)) {
+              @for (c of categories(); track c.Id) {
+              <a [routerLink]="['/products/products']" [queryParams]="{ category: c.Id }" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 hover:text-indigo-600">{{ c.Name }}</a>
+              }
+              <a [routerLink]="['/products/products']" class="block px-4 py-2 text-indigo-600 border-t hover:bg-gray-100">Ver todas</a>
+            } @else {
+              @for (subitem of item.SubMenu; track $index) {
+              <a [routerLink]="link(subitem.Url)" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 hover:text-indigo-600">{{ subitem.Name }}</a>
+              }
             }
           </div>
         </div>
@@ -181,7 +190,7 @@
     <div class="px-2 pt-2 pb-3 space-y-1">
       @for (item of menus$; track $index) {
       @if ( !item.HasSubMenu ) {
-      <a href="{{ item.Url }}"
+      <a [routerLink]="link(item.Url)"
         class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-indigo-600 hover:bg-gray-50">
         {{ item.Name }}
       </a>
@@ -194,10 +203,16 @@
           <i class="fas fa-chevron-down text-xs"></i>
         </button>
         <div class="hidden pl-4">
-          @for (subitem of item.SubMenu; track $index) {
-          <a href="{{ subitem.Url }}"
-            class="block px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:text-indigo-600 hover:bg-gray-50">{{
-            subitem.Name }}</a>
+          @if (isCategoryMenu(item)) {
+            @for (c of categories(); track c.Id) {
+            <a [routerLink]="['/products/products']" [queryParams]="{ category: c.Id }"
+              class="block px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:text-indigo-600 hover:bg-gray-50">{{ c.Name }}</a>
+            }
+          } @else {
+            @for (subitem of item.SubMenu; track $index) {
+            <a [routerLink]="link(subitem.Url)"
+              class="block px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:text-indigo-600 hover:bg-gray-50">{{ subitem.Name }}</a>
+            }
           }
         </div>
       </div>
@@ -246,8 +261,8 @@
 
   </div>
 </nav>
-<div class="flex flex-1 items-center justify-center  p-2">
-  <main class="flex-1 p-6 bg-gray-50 dark:bg-gray-900 overflow-auto width-full h-full">
+<div class="flex flex-1 items-center justify-center  p-1">
+  <main class="flex-1 bg-gray-50 dark:bg-gray-900 width-full h-full">
     <!-- <app-spinner/> -->
     <router-outlet>
     </router-outlet>

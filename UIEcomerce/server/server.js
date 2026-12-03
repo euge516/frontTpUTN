@@ -40,7 +40,6 @@ app.post('/checkout', async (req, res) => {
     success_url: `${YOUR_DOMAIN}/success.html`,
     cancel_url: `${YOUR_DOMAIN}/cancel.html`,
   });
-
   res.status(200).json(session);
 });
 

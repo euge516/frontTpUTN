@@ -1,5 +1,17 @@
+import { SearchFilterPipe } from 'shared/pipes/search-filter.pipe';
+import { PaginatePipe } from 'shared/pipes/paginate.pipe';
+import { SortByPipe, SortState } from 'shared/pipes/sort-by.pipe';
+import { ColumnFilterPipe, ColumnFilters } from 'shared/pipes/column-filter.pipe';
+import { TableExportComponent } from 'shared/components/table-export.component';
+import { ExportColumn, ExportService } from 'shared/services/export.service';
+import { createColumnVisibility } from 'shared/utils/column-visibility';
+import { ColumnPickerComponent } from 'shared/components/column-picker.component';
+import { ColumnFilterComponent } from 'shared/components/column-filter.component';
+import { SortableDirective } from 'shared/directives/sortable.directive';
+import { TablePagerComponent } from 'shared/components/table-pager.component';
+import { TableSearchComponent } from 'shared/components/table-search.component';
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, inject, ViewChild, signal } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -16,11 +28,33 @@ import { SubCategory } from 'shared/models/subcategory.interface';
 @Component({
   selector: 'app-category-list',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, CommonModule],
+  imports: [SearchFilterPipe, PaginatePipe, SortByPipe, SortableDirective, ColumnFilterPipe, ColumnFilterComponent, TableExportComponent, ColumnPickerComponent, TableSearchComponent, TablePagerComponent, DatePipe, ReactiveFormsModule, CommonModule],
   templateUrl: './category-list.component.html',
   styleUrl: './category-list.component.scss',
 })
 export default class CategoryListComponent {
+  /** Texto del buscador de la tabla. */
+  readonly q = signal('');
+  readonly page = signal(1);
+  readonly sort = signal<SortState | null>(null);
+  readonly filters = signal<ColumnFilters>({});
+  /** Columnas que se exportan a CSV/PDF. */
+  readonly exportColumns: ExportColumn[] = [
+    { header: 'Categoría', tableIndex: 1, value: (r: any) => r.Name },
+    { header: 'Descripción', tableIndex: 2, value: (r: any) => r.Description },
+    { header: 'Fecha creación', tableIndex: 3, value: (r: any) => ExportService.date(r.CreatedDate) },
+  ];
+  /** Subcategorías de la categoría abierta en el modal. */
+  readonly subExportColumns: ExportColumn[] = [
+    { header: 'Subcategoría', tableIndex: 1, value: (r: any) => r.Name },
+    { header: 'Descripción', tableIndex: 2, value: (r: any) => r.Description },
+    { header: 'Fecha creación', tableIndex: 3, value: (r: any) => ExportService.date(r.CreatedDate) },
+  ];
+  /** Columnas visibles (se recuerdan en el navegador; lo oculto tampoco se exporta). */
+  readonly subCols = createColumnVisibility(() => this.subExportColumns, 'subcategorias');
+  /** Columnas visibles (lo oculto tampoco se exporta). */
+  readonly cols = createColumnVisibility(() => this.exportColumns, 'categorias');
+  readonly pageSize = signal(10);
   frmForm!: FormGroup;
   frmsubForm!: FormGroup;
 

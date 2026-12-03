@@ -1,19 +1,46 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SuppliersService } from '@api/supplier.service';
 import { Supplier } from 'shared/models/supplier.interface';
 import { ToastrService } from "ngx-toastr";
 import Swal from 'sweetalert2';
+import { SearchFilterPipe } from 'shared/pipes/search-filter.pipe';
+import { PaginatePipe } from 'shared/pipes/paginate.pipe';
+import { SortByPipe, SortState } from 'shared/pipes/sort-by.pipe';
+import { ColumnFilterPipe, ColumnFilters } from 'shared/pipes/column-filter.pipe';
+import { TableExportComponent } from 'shared/components/table-export.component';
+import { ExportColumn, ExportService } from 'shared/services/export.service';
+import { createColumnVisibility } from 'shared/utils/column-visibility';
+import { ColumnPickerComponent } from 'shared/components/column-picker.component';
+import { ColumnFilterComponent } from 'shared/components/column-filter.component';
+import { SortableDirective } from 'shared/directives/sortable.directive';
+import { TablePagerComponent } from 'shared/components/table-pager.component';
+import { TableSearchComponent } from 'shared/components/table-search.component';
 
 @Component({
   selector: 'app-supplier-list',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [SearchFilterPipe, PaginatePipe, SortByPipe, SortableDirective, ColumnFilterPipe, ColumnFilterComponent, TableExportComponent, ColumnPickerComponent, TableSearchComponent, TablePagerComponent, ReactiveFormsModule, CommonModule],
   templateUrl: './supplier-list.component.html',
   styleUrl: './supplier-list.component.scss',
 })
 export default class SupplierListComponent {
+  /** Texto del buscador de la tabla. */
+  readonly q = signal('');
+  readonly page = signal(1);
+  readonly sort = signal<SortState | null>(null);
+  readonly filters = signal<ColumnFilters>({});
+  /** Columnas que se exportan a CSV/PDF. */
+  readonly exportColumns: ExportColumn[] = [
+    { header: 'Empresa', tableIndex: 1, value: (r: any) => r.CompanyName },
+    { header: 'Dirección', tableIndex: 2, value: (r: any) => r.Address },
+    { header: 'Email', tableIndex: 3, value: (r: any) => r.Email },
+    { header: 'Teléfono', tableIndex: 4, value: (r: any) => r.Phone },
+  ];
+  /** Columnas visibles (lo oculto tampoco se exporta). */
+  readonly cols = createColumnVisibility(() => this.exportColumns, 'proveedores');
+  readonly pageSize = signal(10);
   frmForm!: FormGroup;
 
   public titlemsg: String = 'Lista de Proveedores';
