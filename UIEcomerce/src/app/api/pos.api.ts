@@ -23,6 +23,9 @@ export interface CashCurrent {
   byMethod: Record<string, number>; sales: { code: string; total: number; createdAt: string; method: string | null }[];
 }
 export interface ZReport {
+  /** Solo en cierres con conteo (Dashboard). */
+  openingAmount?: number; expectedCash?: number; closingAmount?: number | null; difference?: number | null;
+  closedBy?: string; leftoverAmount?: number;
   zNumber: number; cashier: string; openedAt: string; closedAt: string; salesCount: number;
   discountTotal: number; taxTotal: number; total: number; byMethod: Record<string, number>;
 }

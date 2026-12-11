@@ -20,9 +20,7 @@ export const CLIENT_ROLES: string[] = [ROLES.BUYER, ROLES.ADMIN, ROLES.SUPER_ADM
 export const isStaffRole = (role: string | null | undefined): boolean =>
   !!role && STAFF_ROLES.includes(role);
 
-/** Destino tras iniciar sesión: Empleado → POS, admins → catálogo/ABM en sidebar, comprador → landing. */
+/** Destino tras iniciar sesión: el personal interno aterriza en el Dashboard; el comprador, en la landing. */
 export function homeForRole(role: string | null | undefined): string {
-  if (role === ROLES.POS) return '/pos';
-  if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN) return '/products/products';
-  return '/';
+  return isStaffRole(role) ? '/dashboard' : '/';
 }

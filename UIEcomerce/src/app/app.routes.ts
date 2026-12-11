@@ -40,6 +40,14 @@ export const routes: Routes = [
         ]
       },
       {
+        // Dashboard del personal (reemplaza "Inicio" para EMPLEADO / ADMIN). Los datos los acota el backend por rol.
+        path:'dashboard',
+        component:LayoutShellComponent,
+        children:[
+          { path:'', ...admin(POS_ROLES), loadComponent: () => import('@features/dashboard/dashboard.component') }
+        ]
+      },
+      {
         // Backoffice de pedidos online.
         path:'orders',
         component:LayoutShellComponent,

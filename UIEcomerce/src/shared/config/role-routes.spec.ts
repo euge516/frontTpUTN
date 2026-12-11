@@ -9,9 +9,9 @@ describe('role-routes', () => {
   });
   it('destino tras el login por rol', () => {
     expect(homeForRole('COMPRADOR')).toBe('/');
-    expect(homeForRole('EMPLEADO')).toBe('/pos');
-    expect(homeForRole('ADMIN')).toBe('/products/products');
-    expect(homeForRole('SUPER_ADMIN')).toBe('/products/products');
+    expect(homeForRole('EMPLEADO')).toBe('/dashboard');
+    expect(homeForRole('ADMIN')).toBe('/dashboard');
+    expect(homeForRole('SUPER_ADMIN')).toBe('/dashboard');
     expect(homeForRole(null)).toBe('/');
   });
 });
