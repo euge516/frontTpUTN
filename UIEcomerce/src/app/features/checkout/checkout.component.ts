@@ -1,5 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { loadStripe, Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
 import { environment } from 'environments/environment';
@@ -22,7 +23,7 @@ type Phase = 'loading' | 'ready' | 'blocked';
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink, OrderSummaryComponent, ColumnPickerComponent],
+  imports: [CurrencyPipe, RouterLink, FormsModule, OrderSummaryComponent, ColumnPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
   <section class="max-w-5xl mx-auto px-4 py-8">
@@ -71,6 +72,30 @@ type Phase = 'loading' | 'ready' | 'blocked';
           <a routerLink="/products/cart" class="inline-block mt-3 text-sm text-indigo-700 hover:underline">Modificar el carrito</a>
         </section>
 
+        @if (summary(); as s) {
+          @if (s.points.balance > 0) {
+            <div class="rounded-2xl bg-indigo-50 p-6 border border-indigo-100" aria-label="Canje de puntos">
+              <h2 class="text-lg font-bold text-gray-900">Tus puntos</h2>
+              <p class="text-sm text-indigo-800">Tenés <b>{{ s.points.balance }}</b> puntos · cada uno vale {{ s.points.pointValue | currency: currency }}.
+                @if (s.points.maxRedeem === 0) { En esta compra no se pueden canjear (el cobro con tarjeta tiene un mínimo). }</p>
+              @if (s.points.maxRedeem > 0) {
+                <div class="mt-3 flex flex-wrap items-end gap-2">
+                  <label class="text-xs text-gray-600">Puntos a canjear (máx. {{ s.points.maxRedeem }})
+                    <input type="number" min="0" [max]="s.points.maxRedeem" step="1" aria-label="Puntos a canjear"
+                           class="mt-1 block w-40 rounded-lg border border-gray-300 p-2 text-base text-gray-900"
+                           [ngModel]="redeemInput()" (ngModelChange)="setRedeemInput($event, s.points.maxRedeem)" (keydown.enter)="applyPoints()" />
+                  </label>
+                  <button type="button" class="px-3 py-2 rounded-lg border border-indigo-300 text-indigo-700 text-sm hover:bg-indigo-100" (click)="setRedeemInput(s.points.maxRedeem, s.points.maxRedeem)">Usar todos</button>
+                  <button type="button" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40"
+                          [disabled]="applying() || paying() || redeemInput() === s.points.redeemed" (click)="applyPoints()">{{ applying() ? 'Aplicando…' : 'Aplicar' }}</button>
+                  @if (s.points.redeemed > 0) { <button type="button" class="text-sm text-gray-600 hover:underline" [disabled]="applying() || paying()" (click)="setRedeemInput(0, 0); applyPoints()">Quitar canje</button> }
+                </div>
+                @if (pointsError()) { <p role="alert" class="mt-2 text-sm text-red-700">{{ pointsError() }}</p> }
+              }
+            </div>
+          }
+        }
+
         <div class="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
           <h2 class="text-lg font-bold text-gray-900 mb-4">Pago con tarjeta</h2>
 
@@ -87,9 +112,15 @@ type Phase = 'loading' | 'ready' | 'blocked';
 
         @if (summary(); as s) {
           <app-order-summary [totals]="totals(s)">
-            <button type="button" (click)="pay()" [disabled]="phase() !== 'ready' || paying()"
+            @if (s.points.redeemed > 0) {
+              <dl class="mt-4 space-y-1 text-sm">
+                <div class="flex justify-between text-indigo-700"><dt>Puntos canjeados ({{ s.points.redeemed }})</dt><dd>-{{ s.points.redeemValue | currency: currency }}</dd></div>
+                <div class="flex justify-between text-lg font-bold text-gray-900"><dt>A pagar con tarjeta</dt><dd>{{ s.points.toPay | currency: currency }}</dd></div>
+              </dl>
+            }
+            <button type="button" (click)="pay()" [disabled]="phase() !== 'ready' || paying() || applying()"
                     class="mt-6 w-full py-3 rounded-lg bg-[#605cbf] text-white text-lg font-bold hover:bg-[#4d49a8] disabled:bg-gray-300 disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-indigo-300">
-              {{ paying() ? 'Procesando pago…' : 'Pagar ' + (s.total | currency: currency) }}
+              {{ paying() ? 'Procesando pago…' : 'Pagar ' + (s.points.toPay | currency: currency) }}
             </button>
             <p class="mt-3 text-xs text-gray-500 text-center">Al pagar recibirás tu código de seguimiento por correo.</p>
           </app-order-summary>
@@ -105,7 +136,8 @@ export default class CheckoutComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  @ViewChild('paymentEl', { static: true }) paymentEl!: ElementRef<HTMLElement>;
+  // No estático: el contenedor está dentro de un @else (vista embebida), que recién existe tras el primer render.
+  @ViewChild('paymentEl') paymentEl!: ElementRef<HTMLElement>;
 
   readonly currency = environment.currency;
   readonly price = unitPrice;
@@ -122,6 +154,11 @@ export default class CheckoutComponent implements OnInit, OnDestroy {
   readonly paying = signal(false);
   readonly error = signal('');
   readonly summary = signal<IntentResponse | null>(null);
+  /** Canje de puntos: valor del campo, estado y error propios (no bloquean el resto del checkout). */
+  readonly redeemInput = signal(0);
+  readonly applying = signal(false);
+  readonly pointsError = signal('');
+  private items: { productId: string; quantity: number }[] = [];
 
   private stripe: Stripe | null = null;
   private elements: StripeElements | null = null;
@@ -138,23 +175,54 @@ export default class CheckoutComponent implements OnInit, OnDestroy {
     const items = this.cart.products().map(p => ({ productId: p.Id, quantity: p.qty }));
     if (items.length === 0) { this.router.navigate(['/products/cart']); return; }
 
-    this.api.createIntent(items).subscribe({
+    this.items = items;
+    this.startIntent(0);
+  }
+
+  /** Crea (o recrea) el pago con el canje elegido y monta el formulario de Stripe con el nuevo monto. */
+  private startIntent(redeem: number): void {
+    this.api.createIntent(this.items, redeem).subscribe({
       next: async intent => {
-        this.summary.set(intent);
         try {
-          this.stripe = await loadStripe(environment.stripeApiKey);
+          this.paymentElement?.destroy();
+          this.paymentElement = null;
+          this.stripe ??= await loadStripe(environment.stripeApiKey);
           if (!this.stripe) throw new Error('stripe');
           this.elements = this.stripe.elements({ clientSecret: intent.clientSecret, locale: 'es' });
           this.paymentElement = this.elements.create('payment');
           this.paymentElement.mount(this.paymentEl.nativeElement);
+          this.summary.set(intent);
+          this.redeemInput.set(intent.points.redeemed);
+          this.pointsError.set('');
+          this.applying.set(false);
           this.phase.set('ready');
-        } catch {
+        } catch (err) {
+          console.error('[checkout] no se pudo montar Stripe Elements', err);
           this.block('No pudimos cargar el formulario de pago. Recargá la página e intentá de nuevo.');
         }
       },
       // Stock agotado, precio cambiado, sesión vencida, rol sin permiso...: mensaje del servidor.
-      error: e => this.block(e?.message ?? 'No pudimos iniciar el pago.'),
+      error: e => {
+        if (this.summary()) {   // falló un reintento por canje: se conserva el pago anterior
+          this.pointsError.set(e?.message ?? 'No se pudo aplicar el canje');
+          this.applying.set(false);
+          this.phase.set('ready');
+        } else this.block(e?.message ?? 'No pudimos iniciar el pago.');
+      },
     });
+  }
+
+  setRedeemInput(v: number | string, max: number): void {
+    this.redeemInput.set(Math.min(max, Math.max(0, Math.floor(+v || 0))));
+  }
+
+  /** Aplica el canje: el servidor recalcula el cobro y se genera un pago nuevo con ese monto. */
+  applyPoints(): void {
+    if (this.applying() || this.paying()) return;
+    this.applying.set(true);
+    this.pointsError.set('');
+    this.phase.set('loading');
+    this.startIntent(this.redeemInput());
   }
 
   async pay(): Promise<void> {

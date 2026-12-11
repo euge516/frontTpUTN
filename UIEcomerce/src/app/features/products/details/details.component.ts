@@ -1,59 +1,48 @@
-import { Component, OnInit, Signal, inject, input } from '@angular/core';
-import { CommonModule, CurrencyPipe } from '@angular/common';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ProductsService } from '@api/products.service';
-import { Product } from 'shared/models/product';
-import { CartStore } from 'shared/store/shopping-cart.store';
+import { environment } from 'environments/environment';
 import { ColumnPickerComponent } from 'shared/components/column-picker.component';
 import { ExportColumn } from 'shared/services/export.service';
+import { CartStore } from 'shared/store/shopping-cart.store';
+import { stockOf, unitPrice } from 'shared/utils/pricing';
 import { createColumnVisibility } from 'shared/utils/column-visibility';
 
+/** Detalle de un producto (`/products/products/:id`). Usa el catálogo ya cargado. */
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, ColumnPickerComponent],
+  imports: [CurrencyPipe, RouterLink, ColumnPickerComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './details.component.html',
-  styleUrls: ['./details.component.scss'], // <- corregido
+  styleUrls: ['./details.component.scss'],
 })
-export class DetailsComponent implements OnInit { // <- export nombrado
-  productId = input<number>(0, { alias: 'id' });
-  product!: Signal<Product | undefined>;
+export class DetailsComponent {
+  /** Viene de la ruta (`withComponentInputBinding`). */
+  readonly productId = input<string>('', { alias: 'id' });
 
-  private readonly productSvc = inject(ProductsService);
-  private readonly _sanitizer = inject(DomSanitizer);
+  private readonly productsSvc = inject(ProductsService);
   private readonly cartStore = inject(CartStore);
+  readonly currency = environment.currency;
+
+  readonly product = computed(() => this.productsSvc.products().find(p => p.Id === this.productId()));
+  readonly loading = computed(() => this.productsSvc.products().length === 0);
+  readonly price = computed(() => { const p = this.product(); return p ? unitPrice(p) : 0; });
+  readonly stock = computed(() => { const p = this.product(); return p ? stockOf(p) : 0; });
 
   readonly detailColumns: ExportColumn[] = [
     { header: 'Imagen', value: () => '' },
     { header: 'Categoría', value: () => '' },
-    { header: 'Calificación', value: () => '' },
+    { header: 'Descripción', value: () => '' },
+    { header: 'Precio', value: () => '' },
+    { header: 'Disponibilidad', value: () => '' },
   ];
   readonly cols = createColumnVisibility(() => this.detailColumns, 'ecommerce-detalle');
   readonly show = (header: string) => !this.cols.hidden().includes(header);
 
-  starsArray: number[] = new Array(5).fill(0);
-
-  ngOnInit(): void {
-    // this.product = this.productSvc.getProductById(this.productId());
-  }
-
-  onAddToCart() {
-    this.cartStore.addToCart(this.product() as Product);
-  }
-
-  generateSVG(index: number): SafeHtml {
-    let svgContent: string | null = null;
-    // const rate = this.product()?.rating.rate || 0;
-    const rate =5
-
-    if (index + 1 <= Math.floor(rate)) {
-      svgContent = `<svg fill="currentColor" stroke="currentColor" ...>...</svg>`;
-    } else if (index < rate) {
-      svgContent = `<svg fill="url(#partialFillGradient)" ...>...</svg>`;
-    } else {
-      svgContent = `<svg fill="none" stroke="currentColor" ...>...</svg>`;
-    }
-
-    return this._sanitizer.bypassSecurityTrustHtml(svgContent);
+  onAddToCart(): void {
+    const p = this.product();
+    if (p && this.stock() > 0) this.cartStore.addToCart(p);
   }
 }

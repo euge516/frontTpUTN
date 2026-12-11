@@ -66,8 +66,12 @@ export const routes: Routes = [
             loadComponent: () =>
             import('@features/products/products.component').then(m => m.ProductsComponent),
           },
+          { path: 'offer', data: { page: 'offer' }, loadComponent: () => import('@features/info/info-page.component') },
+          { path: 'benefit', data: { page: 'benefit' }, loadComponent: () => import('@features/info/info-page.component') },
+          { path: 'brand', data: { page: 'brand' }, loadComponent: () => import('@features/info/info-page.component') },
+          { path: 'Contact', data: { page: 'contact' }, loadComponent: () => import('@features/info/info-page.component') },
           { path: 'ProductActions', component: ProductFormComponent, ...admin() },
-          { path: 'suplierActions', component: SupplierListComponent, ...admin() },
+          { path: 'supplierActions', component: SupplierListComponent, ...admin() },
           { path: 'presentationactions', component: PresentationsComponent, ...admin() },
           {
             path: 'products/:id',
@@ -105,11 +109,7 @@ export const routes: Routes = [
             ...admin(),
             loadComponent: () => import('./modules/lots/lot-list/lot-list.component')
           },
-          {
-            path:'supplieractions',
-            ...admin(),
-            loadComponent: () => import('./modules/suppliers/supplier-list/supplier-list.component')
-          },
+          { path: 'suplierActions', redirectTo: 'supplierActions', pathMatch: 'full' },   // alias del nombre viejo (marcadores)
           {
             path:'UserActions',
             ...admin(),

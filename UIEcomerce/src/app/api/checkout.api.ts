@@ -8,11 +8,14 @@ export interface OrderBreakdown {
   items: { productId: string; name: string; imageUrl: string | null; quantity: number; unitPrice: number; subtotal: number }[];
   subtotal: number; tax: number; shipping: number; total: number; currency: string;
 }
-export interface IntentResponse extends OrderBreakdown { clientSecret: string; paymentIntentId: string; }
+export interface PointsInfo { balance: number; pointValue: number; maxRedeem: number; redeemed: number; redeemValue: number; toPay: number; }
+export interface IntentResponse extends OrderBreakdown { clientSecret: string; paymentIntentId: string; points: PointsInfo; }
 
 export interface OrderView {
   trackingCode: string; total: number; subtotal: number; tax: number; shipping: number;
   currency: string; createdAt: string;
+  /** Puntos canjeados en la compra, su valor y lo pagado con tarjeta. */
+  pointsRedeemed?: number; pointsValue?: number; paid?: number;
   items: { name?: string; productId?: string; quantity: number; unitPrice: number }[];
 }
 
@@ -31,8 +34,8 @@ export class CheckoutApi {
   }
   resetIdempotencyKey(): void { sessionStorage.removeItem('panda.idem'); }
 
-  createIntent(items: CartLinePayload[]) {
-    return this.http.post<IntentResponse>(`${this.base}/intent`, { items },
+  createIntent(items: CartLinePayload[], redeemPoints = 0) {
+    return this.http.post<IntentResponse>(`${this.base}/intent`, { items, redeemPoints },
       { headers: new HttpHeaders({ 'Idempotency-Key': this.idempotencyKey() }) });
   }
   confirm(paymentIntentId: string) {

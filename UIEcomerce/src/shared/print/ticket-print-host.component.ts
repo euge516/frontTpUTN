@@ -32,10 +32,20 @@ import { PrintService } from './print.service';
         @if (t.discount > 0) { <div class="t-row"><span>Descuento</span><span>-{{ t.discount | currency: t.currency.toUpperCase() }}</span></div> }
         <div class="t-row"><span>IVA</span><span>{{ t.tax | currency: t.currency.toUpperCase() }}</span></div>
         <div class="t-row t-bold t-lg"><span>TOTAL</span><span>{{ t.total | currency: t.currency.toUpperCase() }}</span></div>
+        @if (t.customer && t.customer.pointsRedeemed > 0) {
+          <div class="t-row"><span>Puntos canjeados ({{ t.customer.pointsRedeemed }})</span><span>-{{ t.customer.pointsValue | currency: t.currency.toUpperCase() }}</span></div>
+          <div class="t-row t-bold"><span>A PAGAR</span><span>{{ t.toPay | currency: t.currency.toUpperCase() }}</span></div>
+        }
         <hr />
         <div>Medio de pago: {{ label(t.paymentMethod) }}</div>
         @if (t.amountReceived) { <div class="t-row"><span>Recibido</span><span>{{ t.amountReceived | currency: t.currency.toUpperCase() }}</span></div> }
         @if (t.change) { <div class="t-row"><span>Vuelto</span><span>{{ t.change | currency: t.currency.toUpperCase() }}</span></div> }
+        @if (t.customer; as c) {
+          <hr />
+          <div>Cliente: {{ c.userName }}</div>
+          <div class="t-row"><span>Puntos ganados</span><span>+{{ c.pointsEarned }}</span></div>
+          <div class="t-row"><span>Saldo de puntos</span><span>{{ c.balance }}</span></div>
+        }
         <hr />
         <div class="t-center">¡Gracias por tu compra!</div>
         <div class="t-center">Conservá este ticket para cambios</div>

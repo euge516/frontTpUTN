@@ -2,7 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { CashCurrent, PosApi, PosPaymentMethod, PosProduct, TicketData } from '@api/pos.api';
+import { CashCurrent, PosApi, PosCustomer, PosPaymentMethod, PosProduct, TicketData } from '@api/pos.api';
 import { environment } from 'environments/environment';
 import { ColumnPickerComponent } from 'shared/components/column-picker.component';
 import { ExportColumn } from 'shared/services/export.service';
@@ -123,6 +123,10 @@ interface TicketLine { product: PosProduct; qty: number; }
               <dd class="text-red-700">-{{ totals().discount | currency: currency }}</dd></div>
             <div class="flex justify-between"><dt>IVA</dt><dd>{{ totals().tax | currency: currency }}</dd></div>
             <div class="flex justify-between text-2xl font-bold border-t pt-2"><dt>Total</dt><dd>{{ totals().total | currency: currency }}</dd></div>
+            @if (redeemValue() > 0) {
+              <div class="flex justify-between text-indigo-700"><dt>Puntos canjeados ({{ redeemEffective() }})</dt><dd>-{{ redeemValue() | currency: currency }}</dd></div>
+              <div class="flex justify-between text-xl font-bold"><dt>A pagar</dt><dd>{{ toPay() | currency: currency }}</dd></div>
+            }
           </dl>
         </div>
 
@@ -132,7 +136,8 @@ interface TicketLine { product: PosProduct; qty: number; }
           @if (done(); as t) {
             <div class="rounded-lg bg-green-50 border border-green-200 p-4 text-green-900" role="status">
               <p class="font-bold">Venta registrada · {{ t.number }}</p>
-              <p>Total: {{ t.total | currency: currency }}</p>
+              <p>Total: {{ t.total | currency: currency }}@if (t.customer && t.customer.pointsRedeemed > 0) { · pagado {{ t.toPay | currency: currency }} + {{ t.customer.pointsRedeemed }} puntos }</p>
+              @if (t.customer; as c) { <p class="text-sm">Cliente {{ c.userName }}: +{{ c.pointsEarned }} puntos · saldo {{ c.balance }}</p> }
               @if (t.change) { <p class="text-2xl font-bold">Vuelto: {{ t.change | currency: currency }}</p> }
               <div class="mt-3 flex gap-2">
                 <button type="button" class="px-3 py-1.5 rounded bg-gray-800 text-white" (click)="printAgain(t)">🖨 Imprimir ticket</button>
@@ -140,6 +145,38 @@ interface TicketLine { product: PosProduct; qty: number; }
               </div>
             </div>
           } @else {
+            <!-- Cliente por usuario: acumula y canjea puntos -->
+            <div class="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
+              @if (customer(); as c) {
+                <div class="flex items-start justify-between gap-2">
+                  <div class="text-sm">
+                    <p class="font-semibold text-gray-900">{{ c.fullName || c.userName }} <span class="font-normal text-gray-500">({{ c.userName }})</span></p>
+                    <p class="text-indigo-700">{{ c.balance }} puntos · valen {{ c.balance * c.pointValue | currency: currency }}</p>
+                  </div>
+                  <button type="button" class="text-xs text-gray-500 hover:underline" (click)="clearCustomer()">Quitar</button>
+                </div>
+                @if (maxRedeem() > 0) {
+                  <label class="mt-2 block text-xs text-gray-600">Canjear puntos (máx. {{ maxRedeem() }})
+                    <span class="mt-1 flex gap-2">
+                      <input type="number" min="0" [max]="maxRedeem()" step="1" class="w-full rounded border border-gray-300 p-2 text-base text-gray-900" aria-label="Puntos a canjear"
+                             [ngModel]="redeem()" (ngModelChange)="setRedeem($event)" />
+                      <button type="button" class="shrink-0 px-3 rounded border border-indigo-300 text-indigo-700 text-sm hover:bg-indigo-100" (click)="setRedeem(maxRedeem())">Usar todos</button>
+                    </span>
+                  </label>
+                } @else { <p class="mt-2 text-xs text-gray-500">Sin puntos para canjear. Esta compra le suma puntos.</p> }
+              } @else {
+                <label class="block text-xs text-gray-600">Cliente (usuario) — opcional, para sumar o canjear puntos
+                  <span class="mt-1 flex gap-2">
+                    <input type="text" class="w-full rounded border border-gray-300 p-2 text-base text-gray-900" aria-label="Usuario del cliente" autocomplete="off"
+                           [ngModel]="customerQuery()" (ngModelChange)="customerQuery.set($event)" (keydown.enter)="findCustomer()" />
+                    <button type="button" class="shrink-0 px-3 rounded bg-indigo-600 text-white text-sm hover:bg-indigo-700 disabled:opacity-40"
+                            [disabled]="!customerQuery().trim() || customerBusy()" (click)="findCustomer()">Buscar</button>
+                  </span>
+                </label>
+                @if (customerError()) { <p role="alert" class="mt-1 text-xs text-red-700">{{ customerError() }}</p> }
+              }
+            </div>
+
             <label class="flex items-center gap-2 text-sm text-gray-600">
               <input type="checkbox" [ngModel]="otherMethod()" (ngModelChange)="toggleOther($event)" /> Otra forma de pago
             </label>
@@ -173,7 +210,7 @@ interface TicketLine { product: PosProduct; qty: number; }
 
             <button type="button" (click)="charge()" [disabled]="!lines().length || busy() || !canOperate()"
                     class="w-full py-3 rounded-lg bg-teal-600 text-white text-lg font-bold hover:bg-teal-700 disabled:bg-teal-200">
-              {{ busy() ? 'Cobrando…' : '✓ Cobrar ' + (totals().total | currency: currency) }}
+              {{ busy() ? 'Cobrando…' : '✓ Cobrar ' + (toPay() | currency: currency) }}
             </button>
             @if (cash() && !cash()!.open) { <p class="text-xs text-amber-700">Abrí la caja para poder cobrar.</p> }
           }
@@ -216,7 +253,22 @@ export default class PosComponent {
     { header: 'Subtotal', tableIndex: 4, value: () => '' },
   ];
   readonly cols = createColumnVisibility(() => this.cartColumns, 'pos-carrito');
-  readonly changeDue = computed(() => Math.max(0, this.received() - this.totals().total));
+  // Cliente y puntos (1 punto = pointValue pesos)
+  readonly customerQuery = signal('');
+  readonly customer = signal<PosCustomer | null>(null);
+  readonly customerBusy = signal(false);
+  readonly customerError = signal('');
+  readonly redeem = signal(0);
+  /** Tope: saldo del cliente y el total de la venta. */
+  readonly maxRedeem = computed(() => {
+    const c = this.customer();
+    return c ? Math.max(0, Math.min(c.balance, Math.floor(this.totals().total / c.pointValue))) : 0;
+  });
+  readonly redeemEffective = computed(() => Math.min(this.redeem(), this.maxRedeem()));
+  readonly redeemValue = computed(() => Math.round(this.redeemEffective() * (this.customer()?.pointValue ?? 1) * 100) / 100);
+  /** Lo que se cobra en el medio de pago: total menos puntos canjeados. */
+  readonly toPay = computed(() => Math.max(0, Math.round((this.totals().total - this.redeemValue()) * 100) / 100));
+  readonly changeDue = computed(() => Math.max(0, this.received() - this.toPay()));
 
   readonly totals = computed(() => computeTotals(
     this.lines().map(l => ({ unitPrice: l.product.price, qty: l.qty })),
@@ -232,10 +284,24 @@ export default class PosComponent {
     this.api.openCash(this.opening()).subscribe({ next: c => this.cash.set(c), error: e => this.error.set(e?.message ?? 'No se pudo abrir la caja') });
   }
 
+  findCustomer(): void {
+    const u = this.customerQuery().trim();
+    if (!u || this.customerBusy()) return;
+    this.customerBusy.set(true); this.customerError.set('');
+    this.api.customer(u).subscribe({
+      next: c => { this.customer.set(c); this.redeem.set(0); this.customerBusy.set(false); },
+      error: e => { this.customerError.set(e?.message ?? 'No se pudo buscar el cliente'); this.customerBusy.set(false); },
+    });
+  }
+
+  clearCustomer(): void { this.customer.set(null); this.customerQuery.set(''); this.redeem.set(0); this.customerError.set(''); }
+
+  setRedeem(v: number | string): void { this.redeem.set(Math.min(this.maxRedeem(), Math.max(0, Math.floor(+v || 0)))); }
+
   toggleOther(on: boolean): void { this.otherMethod.set(on); if (!on) this.method.set('CASH'); }
 
   clearCart(): void {
-    if (this.lines().length && confirm('¿Eliminar toda la venta en curso?')) { this.lines.set([]); this.discount.set(0); this.received.set(0); }
+    if (this.lines().length && confirm('¿Eliminar toda la venta en curso?')) { this.lines.set([]); this.discount.set(0); this.received.set(0); this.clearCustomer(); }
   }
 
   private timer?: ReturnType<typeof setTimeout>;
@@ -285,10 +351,12 @@ export default class PosComponent {
     this.busy.set(true);
     this.error.set('');
     const items = this.lines().map(l => ({ productId: l.product.id, quantity: l.qty }));
-    this.api.sell(items, this.method(), this.method() === 'CASH' ? this.received() : undefined, this.discount()).subscribe({
+    const customer = this.customer();
+    this.api.sell(items, this.method(), this.method() === 'CASH' ? this.received() : undefined, this.discount(),
+      customer ? { userName: customer.userName, redeemPoints: this.redeemEffective() } : undefined).subscribe({
       next: t => {
         this.done.set(t);
-        this.lines.set([]); this.received.set(0); this.discount.set(0); this.busy.set(false);
+        this.lines.set([]); this.received.set(0); this.discount.set(0); this.busy.set(false); this.clearCustomer();
         this.otherMethod.set(false); this.method.set('CASH');
         this.loadCash();
         if (this.printTicket()) this.printer.print({ kind: 'ticket', data: t });   // imprime al terminar la venta

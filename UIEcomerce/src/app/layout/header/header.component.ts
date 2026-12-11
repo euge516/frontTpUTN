@@ -1,6 +1,6 @@
 import { CurrencyPipe, JsonPipe, NgClass, SlicePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AccountWithMenus } from 'shared/models/Authmenues/accountWithMenus';
 import { Menu } from 'shared/models/Authmenues/menu';
 import { Tokens } from 'shared/models/token';
@@ -21,7 +21,7 @@ import { toLink } from 'shared/utils/menu-urls';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, NgClass, CurrencyPipe, SlicePipe, RouterOutlet, JsonPipe, SpinnerComponent, HasRoleDirective],
+  imports: [RouterLink, RouterLinkActive, NgClass, CurrencyPipe, SlicePipe, RouterOutlet, JsonPipe, SpinnerComponent, HasRoleDirective],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss'
 })
@@ -42,7 +42,9 @@ export class HeaderComponent implements OnInit {
   public menus$:Menu[] = [];
   UserName:string ="";
 
-  constructor(
+    private readonly cdr = inject(ChangeDetectorRef);
+
+constructor(
       private readonly taskService: TaskService,
       public readonly authService:AuthService,
       private readonly usermemnusvc:UserMenuService,
@@ -54,11 +56,11 @@ export class HeaderComponent implements OnInit {
      if( token ){
         const tokensObj:any = DecoderTokenService.decodeToken(token);
         // Menú asignado en BD al usuario logueado (GET /menus/me).
-        this.menuAccess.ensureLoaded().subscribe(menus => this.menus$ = menus as unknown as Menu[]);
+        this.menuAccess.ensureLoaded().subscribe(menus => { this.menus$ = menus as unknown as Menu[]; this.cdr.markForCheck(); }); // el layout padre es OnPush: sin esto el menú no se pinta
         this.UserName = tokensObj.UserName;
      }
      else{
-        this.getMenu("withoutlogin");
+        this.menuAccess.publicMenus().subscribe(menus => { this.menus$ = menus as unknown as Menu[]; this.cdr.markForCheck(); });
      }
   }
 

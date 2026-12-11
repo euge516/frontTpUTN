@@ -1,36 +1,35 @@
+<section class="max-w-5xl mx-auto px-4 py-10">
+  <a routerLink="/products/products" class="text-sm text-indigo-700 hover:underline">← Volver al catálogo</a>
 
-<section class="overflow-hidden text-gray-600 body-font">
-    <div class="container px-5 py-24 mx-auto">
-      <div class="flex flex-wrap mx-auto lg:w-4/5">
-        @if (show('Imagen')) {
-        <img alt="Product name" class="object-cover object-center w-full h-64 rounded lg:w-1/2 lg:h-auto"
-          src="{{product()?.ImageUrl}}">
-        }
-        <div class="w-full mt-6 lg:w-1/2 lg:pl-10 lg:py-6 lg:mt-0">
-          <div class="flex justify-end"><app-column-picker [columns]="detailColumns" [hidden]="cols.hidden()" (hiddenChange)="cols.hidden.set($event)" /></div>
-          @if (show('Categoría')) { <h2 class="text-sm tracking-widest text-gray-500 title-font">{{product()?.SubCategory?.Name}} </h2> }
-          <h1 class="mb-1 text-3xl font-medium text-gray-900 title-font">{{product()?.Name}}</h1>
-          @if (show('Calificación')) {
-          <div class="flex mb-4">
-            <span class="flex items-center">
-              @for (item of starsArray; track index; let index = $index) {
-                <!-- <span>{{ product()?.rating?.rate }}</span>   -->
-                <span [innerHTML]="generateSVG(index)"></span>
-              }
-              <!-- <span class="ml-3 text-gray-600">{{ product()?.rating?.count }} reviews</span> -->
-            </span>
-          </div>
-          }
-          <!-- <p class="mt-6 mb-5 leading-relaxed "> {{product()?.description}}</p> -->
-
-          <div class="flex">
-            <!-- <span class="text-2xl font-bold text-orange-500 "> {{product()?.price | currency}} </span> -->
-            <button (click)="onAddToCart()"
-              class="px-2 py-1 ml-auto text-white bg-orange-500 rounded hover:bg-orange-700">
-              Add to cart
-            </button>
-          </div>
+  @if (product(); as p) {
+    <div class="mt-4 grid gap-8 lg:grid-cols-2">
+      @if (show('Imagen')) {
+        <img [src]="p.ImageUrl" [alt]="'Foto de ' + p.Name" class="w-full h-72 lg:h-auto max-h-[28rem] rounded-2xl object-cover shadow-sm" />
+      }
+      <div>
+        <div class="flex justify-end">
+          <app-column-picker [columns]="detailColumns" [hidden]="cols.hidden()" (hiddenChange)="cols.hidden.set($event)" />
         </div>
+        @if (show('Categoría') && p.SubCategory?.Name) {
+          <p class="text-sm uppercase tracking-widest text-gray-500">{{ p.SubCategory.Name }}</p>
+        }
+        <h1 class="mt-1 text-3xl font-bold text-gray-900">{{ p.Name }}</h1>
+        @if (show('Descripción') && p.Description) { <p class="mt-4 text-gray-600 leading-relaxed">{{ p.Description }}</p> }
+        @if (show('Precio')) { <p class="mt-6 text-3xl font-extrabold text-gray-900">{{ price() | currency: currency }}</p> }
+        @if (show('Disponibilidad') || stock() === 0) {
+          <p class="mt-1 text-sm" [class.text-red-600]="stock() === 0" [class.text-gray-500]="stock() > 0">
+            {{ stock() === 0 ? 'Agotado' : stock() <= 5 ? '¡Últimas ' + stock() + ' unidades!' : 'En stock' }}
+          </p>
+        }
+        <button type="button" (click)="onAddToCart()" [disabled]="stock() === 0"
+                class="mt-6 px-6 py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          Agregar al carrito
+        </button>
       </div>
     </div>
-  </section>
+  } @else if (loading()) {
+    <p class="mt-6 text-gray-500">Cargando producto…</p>
+  } @else {
+    <p class="mt-6 text-gray-600">No encontramos ese producto. <a routerLink="/products/products" class="text-indigo-700 underline">Ver el catálogo</a></p>
+  }
+</section>

@@ -43,6 +43,12 @@ import { OrderSummaryComponent } from '../cart/order-summary.component';
         </ul>
         }
         @if (show('Resumen de importes')) { <div class="mt-6 text-left"><app-order-summary [totals]="totals(o)" /></div> }
+        @if (show('Resumen de importes') && o.pointsRedeemed) {
+          <dl class="mt-3 text-left text-sm space-y-1 rounded-xl bg-indigo-50 p-4">
+            <div class="flex justify-between text-indigo-800"><dt>Pagado con puntos ({{ o.pointsRedeemed }})</dt><dd>-{{ o.pointsValue | currency: currency }}</dd></div>
+            <div class="flex justify-between font-bold text-gray-900"><dt>Pagado con tarjeta</dt><dd>{{ o.paid | currency: currency }}</dd></div>
+          </dl>
+        }
 
         <a routerLink="/products/products" class="inline-block mt-8 px-6 py-3 rounded-lg bg-[#605cbf] text-white font-medium hover:bg-[#4d49a8]">
           Seguir comprando

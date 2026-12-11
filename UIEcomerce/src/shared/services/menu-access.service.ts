@@ -37,6 +37,14 @@ export class MenuAccessService {
     return this.inflight$;
   }
 
+  /** Menú público para visitantes (sin sesión). */
+  publicMenus(): Observable<MenuNode[]> {
+    return this.http.get<{ menus: MenuNode[] }>(environment.apiURLlocal + 'menus/public').pipe(
+      map(r => r.menus ?? []),
+      catchError(() => of([] as MenuNode[])),
+    );
+  }
+
   /** Fuerza recarga (p. ej. después de que un admin cambia asignaciones). */
   reload(): Observable<MenuNode[]> {
     this.loadedFor = null;
