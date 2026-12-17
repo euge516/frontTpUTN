@@ -15,17 +15,17 @@
             <div class="lg:col-span-2">
               <div class="grid gap-4 gap-y-2 text-sm grid-cols-1 md:grid-cols-5">
                 <div class="md:col-span-5">
-                  <label class="flex" for="FirstName">Apellido <p class="text-red-500">*</p></label>
+                  <label class="flex" for="FirstName">Nombre <p class="text-red-500">*</p></label>
                   <input type="text" name="FirstName" id="FirstName"  formControlName="FirstName" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" />
                    <div *ngIf="registerForm.get('FirstName')?.touched && registerForm.get('FirstName')?.invalid" class="text-lg text-red-700 p-2 mt-1">
-                      Apellido requerido.
+                      Nombre requerido.
                     </div>
                 </div>
                 <div class="md:col-span-5">
-                    <label class="flex"  for="LastName">Nombre <p class="text-red-500">*</p></label>
+                    <label class="flex"  for="LastName">Apellido <p class="text-red-500">*</p></label>
                     <input type="text" name="LastName" id="LastName" formControlName="LastName" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" />
                      <div *ngIf="registerForm.get('LastName')?.touched && registerForm.get('LastName')?.invalid" class="text-lg text-red-700 p-2 mt-1">
-                      Nombre requerido.
+                      Apellido requerido.
                     </div>
                 </div>
                 <div class="md:col-span-5">
@@ -34,14 +34,15 @@
                      <div *ngIf="registerForm.get('Email')?.touched && registerForm.get('Email')?.invalid" class="text-lg text-red-700 p-2 mt-1">
                         <div *ngIf="registerForm.get('Email')?.errors?.['required']">Correo electronico requerido.</div>
                         <div *ngIf="registerForm.get('Email')?.errors?.['pattern']">Correo electronico invalido.</div>
+                        <div *ngIf="registerForm.get('Email')?.errors?.['maxlength']">Máximo 50 caracteres.</div>
                     </div>
                 </div>
                 <div class="md:col-span-5">
                   <label class="flex"  for="Phone">Telefono <p class="text-red-500">*</p></label>
-                  <input type="tel" name="Phone" id="Phone" formControlName="Phone" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" placeholder="(+549)xxx xxx xxxx or (+54)xxx xxx xxxx" />
+                  <input type="tel" name="Phone" id="Phone" formControlName="Phone" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" placeholder="+5491122334455 o 1122334455" />
                      <div *ngIf="registerForm.get('Phone')?.touched && registerForm.get('Phone')?.invalid" class="text-lg text-red-700 p-2 mt-1">
                         <div *ngIf="registerForm.get('Phone')?.errors?.['required']">Telefono requerido.</div>
-                        <div *ngIf="registerForm.get('Phone')?.errors?.['pattern']">Telefono invalido, formato((+549)xxx xxx xxxx or (+54)xxx xxx xxxx).</div>
+                        <div *ngIf="registerForm.get('Phone')?.errors?.['pattern']">Telefono invalido (solo números, opcional +, entre 6 y 20 dígitos).</div>
                     </div>
                 </div>
 
@@ -102,6 +103,7 @@
                   <input type="text" name="UserName" id="UserName" formControlName="UserName" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" />
                     <div *ngIf="registerForm.get('UserName')?.touched && registerForm.get('UserName')?.invalid" class="text-lg text-red-700 p-2 mt-1">
                         <div *ngIf="registerForm.get('UserName')?.errors?.['required']">Usuario requerido.</div>
+                        <div *ngIf="registerForm.get('UserName')?.errors?.['pattern']">Mínimo 3 caracteres (letras, números, . _ -).</div>
                     </div>
                 </div>
                 <div class="md:col-span-6 mb-2">
@@ -109,6 +111,7 @@
                     <input type="password" name="UserPass" id="UserPass" formControlName="UserPass" class="h-10 border mt-1 rounded px-4 w-full bg-gray-50" value="" />
                       <div *ngIf="registerForm.get('UserPass')?.touched && registerForm.get('UserPass')?.invalid" class="text-lg text-red-700 p-2 mt-1">
                           <div *ngIf="registerForm.get('UserPass')?.errors?.['required']">Contraseña requerida.</div>
+                          <div *ngIf="registerForm.get('UserPass')?.errors?.['minlength'] || registerForm.get('UserPass')?.errors?.['maxlength']">La contraseña debe tener entre 8 y 20 caracteres.</div>
                       </div>
                   </div>
                 <div class="md:col-span-6 mb-2">
@@ -123,7 +126,7 @@
 
                 <div class="md:col-span-5 text-right">
                   <div class="inline-flex items-end">
-                    <button type="submit" class="bg-primary-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Registrar</button>
+                    <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white font-bold py-2 px-4 rounded">Registrar</button>
                   </div>
                 </div>
             </div>

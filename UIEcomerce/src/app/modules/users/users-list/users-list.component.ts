@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';  
 import { Component, inject, signal } from '@angular/core';  
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';  
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';  
 import { UsersService } from '@api/user-list.service';  
 import { RolesService } from '@api/role.service';  
 import { User } from 'shared/models/user-list';  
@@ -56,7 +56,21 @@ export default class UsersListComponent {
   public addressMsgHeader: String = 'Gestión de Direcciones';  
   public addressMsgBody: String = 'Administre las direcciones del usuario seleccionado.';  
   selectedUserId: string = '';  
+  isEditMode = false;
   addresses = signal<Address[]>([]); 
+
+  private readonly creationOnlyFields = [
+    'Email',
+    'Street',
+    'StreetNumber',
+    'Location',
+    'BetweenStreet',
+    'Province',
+    'Country',
+    'UserName',
+    'UserPass',
+    'ConfUserPass',
+  ];
 
   private readonly usersSvc = inject(UsersService);  
   private readonly rolesSvc = inject(RolesService);  
@@ -70,14 +84,89 @@ export default class UsersListComponent {
     this.createForm();
     this.createAddressForm();  
   }  
+
+  private passwordsMatch: ValidatorFn = (g: AbstractControl): ValidationErrors | null => {
+    const passCtrl = g.get('UserPass');
+    const confCtrl = g.get('ConfUserPass');
+    if (!passCtrl || !confCtrl || passCtrl.disabled || confCtrl.disabled) {
+      return null;
+    }
+    return passCtrl.value === confCtrl.value ? null : { passwordMismatch: true };
+  };
+
+  private emailExistsValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = (control.value ?? '').toString().trim().toLowerCase();
+      if (!value) return null;
+      const currentId = this.frmFormBasic?.get('Id')?.value;
+      const exists = this.users().some(
+        (u) => u.Id !== currentId && (u.Email ?? '').trim().toLowerCase() === value
+      );
+      return exists ? { emailExists: true } : null;
+    };
+  }
+
+  private usernameExistsValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = (control.value ?? '').toString().trim().toLowerCase();
+      if (!value) return null;
+      const currentId = this.frmFormBasic?.get('Id')?.value;
+      const exists = this.users().some(
+        (u) =>
+          u.Id !== currentId &&
+          (u.Accounts ?? []).some((acc) => (acc.UserName ?? '').trim().toLowerCase() === value)
+      );
+      return exists ? { usernameExists: true } : null;
+    };
+  }
+
+  private setCreationFieldsEnabled(enabled: boolean): void {
+    for (const field of this.creationOnlyFields) {
+      const ctrl = this.frmFormBasic.get(field);
+      if (!ctrl) continue;
+      if (enabled) {
+        ctrl.enable({ emitEvent: false });
+      } else {
+        ctrl.disable({ emitEvent: false });
+      }
+    }
+  }
   
   private createForm(): void {  
-    this.frmFormBasic = this.fb.group({  
-    Id: [''],  
-    FirstName: ['', [Validators.required]],  
-    LastName: ['', [Validators.required]],  
-    Phone: ['', [Validators.required]]  
-  });  
+    this.frmFormBasic = this.fb.group(
+      {
+        Id: [''],
+        LastName: ['', [Validators.required, Validators.maxLength(100)]],
+        FirstName: ['', [Validators.required, Validators.maxLength(100)]],
+        Email: [
+          '',
+          [
+            Validators.required,
+            Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/),
+            Validators.maxLength(50),
+            this.emailExistsValidator(),
+          ],
+        ],
+        Phone: ['', [Validators.required, Validators.pattern(/^\+?\d{6,20}$/)]],
+        Street: ['', [Validators.required, Validators.maxLength(100)]],
+        StreetNumber: ['', [Validators.required, Validators.maxLength(50)]],
+        Location: ['', [Validators.required, Validators.maxLength(150)]],
+        BetweenStreet: ['', [Validators.required, Validators.maxLength(100)]],
+        Province: ['', [Validators.required, Validators.maxLength(150)]],
+        Country: ['', [Validators.required, Validators.maxLength(150)]],
+        UserName: [
+          '',
+          [
+            Validators.required,
+            Validators.pattern(/^[A-Za-z0-9._-]{3,100}$/),
+            this.usernameExistsValidator(),
+          ],
+        ],
+        UserPass: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(20)]],
+        ConfUserPass: ['', [Validators.required]],
+      },
+      { validators: this.passwordsMatch }
+    );
   }  
   private createAddressForm(): void {  
     this.frmAddressForm = this.fb.group({  
@@ -95,22 +184,37 @@ export default class UsersListComponent {
 
 showModalCreateUser(Id: string = '', option: String) {    
         if (option === 'Editar') {  
+        this.isEditMode = true;
         this.msgheader = 'Editar Usuario';  
         this.msgbody = 'Edite nombre, apellido y teléfono del usuario.';  
+        this.frmFormBasic.reset();
+        this.setCreationFieldsEnabled(false);
           
         this.usersSvc.getUserById(Id).subscribe((resp) => {  
+          const primaryAddr: any = resp.Addresses?.[0];
+          const primaryAccount = resp.Accounts?.[0];
           this.frmFormBasic.patchValue({  
             Id: resp.Id,  
             FirstName: resp.FirstName,  
             LastName: resp.LastName,  
-            Phone: resp.Phone || resp.PhoneNumber  
+            Email: resp.Email || '',
+            Phone: resp.Phone || resp.PhoneNumber,
+            Street: primaryAddr?.Street || '',
+            StreetNumber: primaryAddr?.StreetNumber || primaryAddr?.Number || '',
+            Location: primaryAddr?.Location || '',
+            BetweenStreet: primaryAddr?.BetweenStreet || primaryAddr?.Between || '',
+            Province: primaryAddr?.Province || '',
+            Country: primaryAddr?.Country || '',
+            UserName: primaryAccount?.UserName || '',
         });    
       });    
     }    
         if (option === 'Agregar') {  
+          this.isEditMode = false;
           this.msgheader = 'Agregar Usuario';  
           this.msgbody = 'Cree un nuevo usuario para gestionar el acceso al sistema.';  
           this.frmFormBasic.reset();  
+          this.setCreationFieldsEnabled(true);
         }    
       
         let dialog = document.getElementById('popup-modal-user');  
@@ -147,7 +251,12 @@ showModalCreateUser(Id: string = '', option: String) {
     private loadUserAddresses(userId: string): void {  
       this.usersSvc.getUserById(userId).subscribe({  
         next: (user: User) => {  
-          this.addresses.set(user.Addresses || []);  
+          const normalizedAddresses: Address[] = (user.Addresses || []).map((addr: any) => ({
+            ...addr,
+            StreetNumber: addr.StreetNumber ?? addr.Number ?? '',
+            BetweenStreet: addr.BetweenStreet ?? addr.Between ?? '',
+          }));
+          this.addresses.set(normalizedAddresses);  
         },  
         error: () => {  
           this.toastrSvc.error('Error al cargar direcciones', 'Sistema de Gestión');  
@@ -163,28 +272,57 @@ showModalCreateUser(Id: string = '', option: String) {
     }  
 
   onSubmitBasic() {  
-  if (this.frmFormBasic.valid) {  
-    const userId = this.frmFormBasic.value.Id;  
-    const basicData = {  
-      FirstName: this.frmFormBasic.value.FirstName,  
-      LastName: this.frmFormBasic.value.LastName,  
-      Phone: this.frmFormBasic.value.Phone  
-    };  
-      
-    this.usersSvc.updateUser(userId, basicData).subscribe({  
-      next: (response: any) => {  
-        this.toastrSvc.success('Datos básicos actualizados con éxito', 'Sistema de Gestión');  
-        this.hideModalUser();  
-        this.usersSvc.getUsers();  
-      },  
-      error: (err: any) => {  
-        this.toastrSvc.error('Error al actualizar datos básicos', 'Sistema de Gestión');  
-      }  
-    });  
-  } else {  
-    this.frmFormBasic.markAllAsTouched();  
-  }  
-}   
+    if (this.frmFormBasic.invalid) {
+      this.frmFormBasic.markAllAsTouched();
+      this.toastrSvc.warning('Por favor complete correctamente los campos obligatorios', 'Sistema de Gestión');
+      return;
+    }
+
+    const userId = this.frmFormBasic.value.Id;
+
+    if (this.isEditMode && userId) {
+      const basicData = {  
+        FirstName: this.frmFormBasic.value.FirstName?.trim(),  
+        LastName: this.frmFormBasic.value.LastName?.trim(),  
+        Phone: this.frmFormBasic.value.Phone?.trim()  
+      };  
+        
+      this.usersSvc.updateUser(userId, basicData).subscribe({  
+        next: () => {  
+          this.toastrSvc.success('Datos básicos actualizados con éxito', 'Sistema de Gestión');  
+          this.hideModalUser();  
+          this.usersSvc.getUsers();  
+        },  
+        error: (err: any) => {  
+          const msg = err?.error?.message || 'Error al actualizar datos básicos';
+          this.toastrSvc.error(msg, 'Sistema de Gestión');  
+        }  
+      });
+      return;
+    }
+
+    const formValue = this.frmFormBasic.getRawValue();
+    const newUser = {
+      FirstName: formValue.FirstName.trim(),
+      LastName: formValue.LastName.trim(),
+      Email: formValue.Email.trim().toLowerCase(),
+      Phone: formValue.Phone.trim(),
+      auth: {
+        UserName: formValue.UserName.trim(),
+        UserPass: formValue.UserPass,
+      },
+      address: {
+        Street: formValue.Street.trim(),
+        StreetNumber: formValue.StreetNumber.trim(),
+        Location: formValue.Location.trim(),
+        BetweenStreet: formValue.BetweenStreet.trim(),
+        Province: formValue.Province.trim(),
+        Country: formValue.Country.trim(),
+      },
+    };
+
+    this.addUser(newUser as unknown as User);
+  }   
   onSubmitAddress(): void {  
     if (this.frmAddressForm.valid) {  
       const addressData = {  
@@ -228,7 +366,12 @@ showModalCreateUser(Id: string = '', option: String) {
   }  
   
   editAddress(address: Address): void {  
-    this.frmAddressForm.patchValue(address);  
+    const raw: any = address;
+    this.frmAddressForm.patchValue({
+      ...address,
+      StreetNumber: address.StreetNumber ?? raw.Number ?? '',
+      BetweenStreet: address.BetweenStreet ?? raw.Between ?? '',
+    });  
     this.addressMsgHeader = 'Editar Dirección';  
     this.addressMsgBody = 'Modifique los datos de la dirección seleccionada.';  
   }  
@@ -258,15 +401,15 @@ showModalCreateUser(Id: string = '', option: String) {
   
   addUser(newUser: User) {  
     this.usersSvc.createUser(newUser).subscribe({  
-      next: (response: any) => {  
+      next: () => {  
         this.toastrSvc.success('El usuario fue creado con éxito', 'Sistema de Gestión y de ventas');  
         this.hideModalUser();  
         this.usersSvc.getUsers();  
         this.frmFormBasic.reset();  
       },  
       error: (err: any) => {  
-        this.toastrSvc.error('El usuario no fue creado', 'Sistema de Gestión y de ventas');  
-        this.frmFormBasic.reset();  
+        const msg = err?.error?.message || 'El usuario no fue creado';
+        this.toastrSvc.error(msg, 'Sistema de Gestión y de ventas');  
       },  
     });  
   }  

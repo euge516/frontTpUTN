@@ -46,7 +46,7 @@ export class RegisterService {
             return data
           }),
           catchError((error: HttpErrorResponse) => {
-             return of(error as any);
+             return throwError(() => error);
           })
         );
     }
