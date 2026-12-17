@@ -31,17 +31,17 @@ export default class RegisterComponent {
   }
   private createForm():void{
       this.registerForm = this.fb.group({
-        FirstName: ['',[Validators.required]],
-        LastName: ['',[Validators.required]],
-        Email: ['',[Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)]],
-        Phone: ['',[Validators.required, Validators.pattern(/^\+54(?:9)?\d{1,5}\d{7,8}$/)]],
-        Country: ['',[Validators.required]],
-        Province: ['',[Validators.required]],
-        Street: ['',[Validators.required]],
-        Location: ['',[Validators.required]],
-        StreetNumber: ['',[Validators.required]],
-        BetweenStreet: ['',[Validators.required]],
-        UserName: ['',[Validators.required]],
+        FirstName: ['',[Validators.required, Validators.maxLength(100)]],
+        LastName: ['',[Validators.required, Validators.maxLength(100)]],
+        Email: ['',[Validators.required, Validators.pattern(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/), Validators.maxLength(50)]],
+        Phone: ['',[Validators.required, Validators.pattern(/^\+?\d{6,20}$/)]],
+        Country: ['',[Validators.required, Validators.maxLength(150)]],
+        Province: ['',[Validators.required, Validators.maxLength(150)]],
+        Street: ['',[Validators.required, Validators.maxLength(100)]],
+        Location: ['',[Validators.required, Validators.maxLength(150)]],
+        StreetNumber: ['',[Validators.required, Validators.maxLength(50)]],
+        BetweenStreet: ['',[Validators.required, Validators.maxLength(100)]],
+        UserName: ['',[Validators.required, Validators.pattern(/^[A-Za-z0-9._-]{3,100}$/)]],
         UserPass: ['',[Validators.required, Validators.minLength(8), Validators.maxLength(20)]],
         ConfUserPass: ['',[Validators.required]]
       }, { validators: passwordsMatch });
@@ -74,30 +74,35 @@ export default class RegisterComponent {
           };
 
         // Here you can add the logic to send the data to the server
-        this.registerService.post(user).subscribe(
-          (response) => {
-        this.toastrSvc.success(
-          'El usuario fue creada con exito',
-          'Sistema de Gestion y de ventas'
-        );
+        this.registerService.post(user).subscribe({
+          next: () => {
+            this.toastrSvc.success(
+              'El usuario fue creado con éxito',
+              'Sistema de Gestion y de ventas'
+            );
             this.router.navigate(['/products']);
           },
-          (error:HttpErrorResponse) => {
-            this.toastrSvc.success(
-              error.message,
+          error: (error: HttpErrorResponse) => {
+            const message = error?.error?.message || error?.message || 'No se pudo registrar el usuario';
+            this.toastrSvc.error(
+              message,
               'Sistema de Gestion y de ventas'
             );
           }
-        );
+        });
       } catch (error: any) {
-        this.toastrSvc.success(
-          error.message,
+        this.toastrSvc.error(
+          error?.message || 'No se pudo registrar el usuario',
           'Sistema de Gestion y de ventas'
         );
       }
 
     } else {
       this.registerForm.markAllAsTouched();
+      this.toastrSvc.warning(
+        'Por favor complete todos los campos obligatorios correctamente',
+        'Sistema de Gestion y de ventas'
+      );
     }
   }
 
